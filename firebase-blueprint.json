@@ -1,0 +1,491 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private authenticated user profile stored per Firebase Auth UID (no self-assigned role field).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$"
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "Admin Registry Record",
+      "description": "Authoritative registry of additional admin accounts keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$"
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "addedBy", "addedAt"]
+    },
+    "TourPackage": {
+      "title": "Tour Package",
+      "description": "Publicly readable catalog of domestic and international tour packages managed strictly by admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["International", "Honeymoon", "Family & Group", "Domestic"]
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "priceINR": {
+          "type": "number"
+        },
+        "priceNote": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "highlights": {
+          "type": "array"
+        },
+        "accentCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "destination",
+        "category",
+        "duration",
+        "priceINR",
+        "priceNote",
+        "highlights",
+        "accentCode",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerInquiry": {
+      "title": "Customer Inquiry",
+      "description": "PII-protected travel inquiry submitted by a verified customer and managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": [
+            "Visa Consultancy",
+            "Tour Packages",
+            "Flight Tickets",
+            "Rail Europe",
+            "Transfers",
+            "Travel Insurance",
+            "General Inquiry"
+          ]
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 25
+        },
+        "travelDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "travelers": {
+          "type": "number"
+        },
+        "details": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1000
+        },
+        "estimatedINR": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Contacted", "Quoted", "Confirmed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "serviceType",
+        "destination",
+        "customerName",
+        "email",
+        "phone",
+        "travelDate",
+        "travelers",
+        "details",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisaBooking": {
+      "title": "Visa Booking",
+      "description": "PII-protected visa application record containing passport and contact details.",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "countryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "countryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "visaOptionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "visaLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "speed": {
+          "type": "string",
+          "enum": ["standard", "express", "urgent"]
+        },
+        "travelers": {
+          "type": "number"
+        },
+        "doorstepPickup": {
+          "type": "boolean"
+        },
+        "travelerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 25
+        },
+        "passportNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9]{6,20}$"
+        },
+        "travelDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "totalINR": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Documents Received",
+            "Verification & Filing",
+            "Under Embassy Review",
+            "Approved & Dispatched"
+          ]
+        },
+        "expectedDispatch": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "officeAssigned": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "timeline": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingId",
+        "ownerUid",
+        "countryId",
+        "countryName",
+        "visaOptionId",
+        "visaLabel",
+        "speed",
+        "travelers",
+        "doorstepPickup",
+        "travelerName",
+        "email",
+        "phone",
+        "passportNumber",
+        "travelDate",
+        "notes",
+        "totalINR",
+        "status",
+        "expectedDispatch",
+        "officeAssigned",
+        "timeline",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrackingPublic": {
+      "title": "Public Visa Tracking Snapshot",
+      "description": "Non-PII visa stage snapshot fetched strictly by exact tracking ID (no list access).",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "countryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "countryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "visaLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "speed": {
+          "type": "string",
+          "enum": ["standard", "express", "urgent"]
+        },
+        "travelers": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Documents Received",
+            "Verification & Filing",
+            "Under Embassy Review",
+            "Approved & Dispatched"
+          ]
+        },
+        "expectedDispatch": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "officeAssigned": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "timeline": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingId",
+        "countryId",
+        "countryName",
+        "visaLabel",
+        "speed",
+        "travelers",
+        "status",
+        "expectedDispatch",
+        "officeAssigned",
+        "timeline",
+        "updatedAt"
+      ]
+    },
+    "ChecklistProgress": {
+      "title": "Checklist Progress",
+      "description": "Per-user checked document IDs for a destination country.",
+      "type": "object",
+      "properties": {
+        "countryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "checkedIds": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["countryId", "checkedIds", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile (owner or admin read only)."
+    },
+    "/users/{uid}/checklists/{countryId}": {
+      "schema": { "$ref": "#/entities/ChecklistProgress" },
+      "description": "Owner-only synced visa checklist progress."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authoritative admin UID allowlist managed strictly by admins."
+    },
+    "/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/TourPackage" },
+      "description": "Publicly readable tour packages catalog managed strictly by admins."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/CustomerInquiry" },
+      "description": "Customer inquiries isolated to owner UID or admins."
+    },
+    "/bookings/{trackingId}": {
+      "schema": { "$ref": "#/entities/VisaBooking" },
+      "description": "Visa bookings with PII isolated to owner UID or admins."
+    },
+    "/trackingPublic/{trackingId}": {
+      "schema": { "$ref": "#/entities/TrackingPublic" },
+      "description": "Non-PII status lookup keyed strictly by exact trackingId."
+    }
+  }
+}

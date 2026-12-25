@@ -1,0 +1,264 @@
+import { useRef, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { ArrowRight, ChevronDown, MessageCircle } from 'lucide-react';
+import { BRAND, COUNTRIES, HERO_IMAGE, ServiceType } from '../data/visaData';
+import { SafeImage } from './SafeImage';
+
+interface HeroSectionProps {
+  onStartInquiry: (service: ServiceType, destinationId: string) => void;
+}
+
+const SMOOTH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const HERO_SERVICES: ServiceType[] = [
+  'Visa Consultancy',
+  'Tour Packages',
+  'Flight Tickets',
+  'Rail Europe',
+  'Transfers',
+  'Travel Insurance',
+];
+
+export function HeroSection({ onStartInquiry }: HeroSectionProps) {
+  const [selectedService, setSelectedService] = useState<ServiceType>('Visa Consultancy');
+  const [selectedDestId, setSelectedDestId] = useState<string>('dubai');
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const imageY = useTransform(scrollYProgress, [0, 1], ['0%', '9%']);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onStartInquiry(selectedService, selectedDestId);
+  };
+
+  return (
+    <section
+      ref={sectionRef}
+      id="top"
+      className="relative overflow-x-clip bg-white pt-6 pb-12 lg:pt-8 lg:pb-16"
+    >
+      <div
+        aria-hidden="true"
+        className="luxury-dots-light pointer-events-none absolute inset-x-0 top-0 h-[520px] opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent)]"
+      />
+      <div className="relative mx-auto max-w-[1280px] px-5 sm:px-8">
+        <div className="grid items-stretch gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="flex flex-col justify-between lg:col-span-6 lg:py-3">
+            <div>
+              <motion.p
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.34, ease: SMOOTH_EASE }}
+                className="flex items-center gap-3 text-sm font-semibold text-[#A67B1F]"
+              >
+                <span aria-hidden="true" className="h-[1px] w-7 bg-[#C89B3C]" />
+                <span>{BRAND.tagline}</span>
+              </motion.p>
+
+              <motion.h1
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.38, delay: 0.04, ease: SMOOTH_EASE }}
+                className="mt-4 font-display text-[clamp(2.25rem,3.85vw,3.5rem)] font-medium leading-[1.06] tracking-[-0.03em] text-[#0B192C]"
+              >
+                Visas, holidays, flights, and rail journeys under one trusted roof.
+              </motion.h1>
+
+              <motion.p
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.38, delay: 0.08, ease: SMOOTH_EASE }}
+                className="mt-5 max-w-[54ch] text-base leading-relaxed text-[#475569]"
+              >
+                From Delhi to Europe, Dubai, Maldives, Bali, and Japan—we simplify travel planning
+                with personalized visa consultancy, curated tour packages, tickets, transfers, and
+                embassy-approved insurance.
+              </motion.p>
+            </div>
+
+            <motion.form
+              onSubmit={handleSubmit}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.12, ease: SMOOTH_EASE }}
+              className="card-elevate-luxury relative mt-7 overflow-hidden rounded-lg border border-[#E2E7EF] bg-white p-5 sm:p-6"
+              aria-label="Quick travel inquiry starter"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#C89B3C] via-[#E5C158] to-transparent"
+              />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="hero-service"
+                    className="mb-1.5 block text-xs font-medium text-[#475569]"
+                  >
+                    What do you need?
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="hero-service"
+                      value={selectedService}
+                      onChange={(e) => setSelectedService(e.target.value as ServiceType)}
+                      className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm font-medium text-[#0B192C] transition-colors hover:border-[#C89B3C] focus:border-[#0B192C] focus:outline-none"
+                    >
+                      {HERO_SERVICES.map((svc) => (
+                        <option key={svc} value={svc}>
+                          {svc}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="hero-dest"
+                    className="mb-1.5 block text-xs font-medium text-[#475569]"
+                  >
+                    Destination
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="hero-dest"
+                      value={selectedDestId}
+                      onChange={(e) => setSelectedDestId(e.target.value)}
+                      className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm font-medium text-[#0B192C] transition-colors hover:border-[#C89B3C] focus:border-[#0B192C] focus:outline-none"
+                    >
+                      {COUNTRIES.map((country) => (
+                        <option key={country.id} value={country.id}>
+                          {country.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <button
+                  type="submit"
+                  className="group inline-flex min-h-[46px] items-center justify-center gap-2 rounded-md bg-[#0B192C] px-6 py-2.5 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-[background-color,transform] duration-150 hover:bg-[#142B47] active:scale-[0.98]"
+                >
+                  <span>Get Free Quote</span>
+                  <ArrowRight
+                    className="h-4 w-4 text-[#E5C158] transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <a
+                  href={`https://wa.me/${BRAND.whatsappNumber}?text=${encodeURIComponent(
+                    `Hello Dreamy Destination! I am interested in ${selectedService}.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-sm font-medium text-[#0B192C] whitespace-nowrap shrink-0 transition-colors hover:text-[#A67B1F]"
+                >
+                  <MessageCircle className="h-4 w-4 text-[#C89B3C]" aria-hidden="true" />
+                  WhatsApp {BRAND.phoneDisplay}
+                </a>
+              </div>
+            </motion.form>
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.48, ease: SMOOTH_EASE }}
+            className="group relative min-h-[340px] overflow-hidden rounded-lg bg-[#0B192C] shadow-[0_24px_60px_-28px_rgba(11,25,44,0.38)] lg:col-span-6 lg:min-h-[490px]"
+          >
+            <motion.div
+              style={{ y: imageY }}
+              className="absolute inset-0 -top-6 -bottom-6 transform-gpu"
+            >
+              <SafeImage
+                src={HERO_IMAGE}
+                alt="International first-class airport lounge overlooking aircraft at golden sunrise"
+                fallbackTitle="Dreamy Destination"
+                priority
+                className="h-full w-full transform-gpu object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+              />
+            </motion.div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B192C]/90 via-[#0B192C]/14 to-[#0B192C]/10"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-4 rounded-[4px] border border-[#E5C158]/22"
+            />
+            <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
+              <div className="flex flex-col gap-2 border-t border-[#E5C158]/45 pt-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+                <div>
+                  <p className="text-xs font-medium text-[#E5C158]">
+                    Delhi · Global Travel Desk
+                  </p>
+                  <p className="mt-0.5 font-display text-base font-medium tracking-tight text-white sm:text-lg">
+                    Europe · Dubai · Maldives · Bali · Japan
+                  </p>
+                </div>
+                <p className="font-mono text-[11px] tabular-nums text-white/85 whitespace-nowrap shrink-0">
+                  28.6139° N · 77.2090° E
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.14, ease: SMOOTH_EASE }}
+          className="mt-8 grid grid-cols-2 gap-y-6 border-t border-b border-[#E2E7EF] py-6 lg:mt-10 lg:grid-cols-4 lg:gap-x-8"
+        >
+          <div>
+            <p className="font-display text-3xl font-medium tracking-tight text-[#0B192C] tabular-nums">
+              6 services
+            </p>
+            <p className="mt-1 text-sm text-[#475569]">Visas, tours, flights, rail, cabs & insurance</p>
+          </div>
+          <div className="lg:border-l lg:border-[#E2E7EF] lg:pl-8">
+            <p className="font-display text-3xl font-medium tracking-tight text-[#0B192C] tabular-nums">
+              14 destinations
+            </p>
+            <p className="mt-1 text-sm text-[#475569]">Europe, UK, USA, Asia & Pacific covered</p>
+          </div>
+          <div className="lg:border-l lg:border-[#E2E7EF] lg:pl-8">
+            <p className="font-display text-3xl font-medium tracking-tight text-[#0B192C] tabular-nums">
+              End-to-end
+            </p>
+            <p className="mt-1 text-sm text-[#475569]">Form filling, checklists & slot booking</p>
+          </div>
+          <div className="lg:border-l lg:border-[#E2E7EF] lg:pl-8">
+            <a
+              href="#journey"
+              className="group block focus:outline-none"
+            >
+              <p className="inline-flex items-center gap-1.5 font-display text-3xl font-medium tracking-tight text-[#0B192C] transition-colors group-hover:text-[#A67B1F]">
+                <span>3D Voyage</span>
+                <ArrowRight
+                  className="h-5 w-5 rotate-90 text-[#C89B3C] transition-transform duration-200 group-hover:translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </p>
+              <p className="mt-1 text-sm text-[#475569]">Scroll the live route from Delhi</p>
+            </a>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}

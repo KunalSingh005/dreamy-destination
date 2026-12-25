@@ -1,0 +1,358 @@
+import {
+  CountryVisa,
+  CustomerInquiry,
+  DOORSTEP_PICKUP_FEE_INR,
+  GST_RATE,
+  PackageCategory,
+  ProcessingSpeed,
+  RegionFilter,
+  SPEED_CONFIG,
+  TimelineEvent,
+  TourPackage,
+  VisaBooking,
+  VisaOption,
+} from '../data/visaData';
+
+export interface QuoteInput {
+  option: VisaOption;
+  speed: ProcessingSpeed;
+  travelers: number;
+  doorstepPickup: boolean;
+}
+
+export interface QuoteBreakdown {
+  travelers: number;
+  embassyFeeTotal: number;
+  serviceFeeTotal: number;
+  speedSurchargeTotal: number;
+  doorstepPickupFee: number;
+  taxableSubtotal: number;
+  gstAmount: number;
+  grandTotal: number;
+}
+
+export interface BookingFormValues {
+  travelerName: string;
+  email: string;
+  phone: string;
+  passportNumber: string;
+  travelDate: string;
+  notes: string;
+}
+
+export interface InquiryFormValues {
+  name: string;
+  email: string;
+  phone: string;
+  service: string;
+  destination?: string;
+  travelDate?: string;
+  travelers?: number;
+  message: string;
+}
+
+export type ValidationErrors<T> = Partial<Record<keyof T, string>>;
+
+/**
+ * Computes transparent itemized visa fee breakdown.
+ * GST (18%) applies strictly to agency service charges, speed surcharges,
+ * and optional doorstep courier fees — never to government embassy fees.
+ */
+export function calculateBookingQuote(input: QuoteInput): QuoteBreakdown {
+  const travelers = Math.max(1, Math.min(12, Math.floor(input.travelers || 1)));
+  const speedConfig = SPEED_CONFIG[input.speed];
+
+  const embassyFeeTotal = input.option.embassyFeeINR * travelers;
+  const serviceFeeTotal = input.option.serviceFeeINR * travelers;
+  const speedSurchargeTotal = speedConfig.surchargePerTravelerINR * travelers;
+  const doorstepPickupFee = input.doorstepPickup ? DOORSTEP_PICKUP_FEE_INR : 0;
+
+  const taxableSubtotal = serviceFeeTotal + speedSurchargeTotal + doorstepPickupFee;
+  const gstAmount = Math.round(taxableSubtotal * GST_RATE);
+  const grandTotal = embassyFeeTotal + taxableSubtotal + gstAmount;
+
+  return {
+    travelers,
+    embassyFeeTotal,
+    serviceFeeTotal,
+    speedSurchargeTotal,
+    doorstepPickupFee,
+    taxableSubtotal,
+    gstAmount,
+    grandTotal,
+  };
+}
+
+export function formatINR(amount: number): string {
+  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(safe);
+}
+
+export function validateBookingForm(
+  values: BookingFormValues,
+  todayISO: string = new Date().toISOString().slice(0, 10)
+): ValidationErrors<BookingFormValues> {
+  const errors: ValidationErrors<BookingFormValues> = {};
+
+  if (!values.travelerName.trim() || values.travelerName.trim().length < 2) {
+    errors.travelerName = 'Enter the lead traveler full name as printed on passport.';
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  if (!values.email.trim() || !emailRegex.test(values.email.trim())) {
+    errors.email = 'Enter a valid email address for visa and tracking updates.';
+  }
+
+  const cleanedPhone = values.phone.replace(/[^\d]/g, '');
+  if (cleanedPhone.length < 10 || cleanedPhone.length > 15) {
+    errors.phone = 'Enter a valid 10–15 digit phone or WhatsApp number.';
+  }
+
+  const cleanedPassport = values.passportNumber.trim().toUpperCase();
+  if (!/^[A-Z0-9]{6,12}$/.test(cleanedPassport)) {
+    errors.passportNumber = 'Enter a valid passport number (6–12 letters or digits).';
+  }
+
+  if (!values.travelDate) {
+    errors.travelDate = 'Select an intended departure date.';
+  } else if (values.travelDate < todayISO) {
+    errors.travelDate = 'Departure date cannot be in the past.';
+  }
+
+  return errors;
+}
+
+export function validateInquiryForm(values: InquiryFormValues): ValidationErrors<InquiryFormValues> {
+  const errors: ValidationErrors<InquiryFormValues> = {};
+
+  if (!values.name.trim() || values.name.trim().length < 2) {
+    errors.name = 'Please enter your full name.';
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  if (!values.email.trim() || !emailRegex.test(values.email.trim())) {
+    errors.email = 'Please enter a valid email address.';
+  }
+
+  const cleanedPhone = values.phone.replace(/[^\d]/g, '');
+  if (cleanedPhone.length < 10 || cleanedPhone.length > 15) {
+    errors.phone = 'Please enter a valid 10–15 digit phone number.';
+  }
+
+  if (!values.message.trim() || values.message.trim().length < 10) {
+    errors.message = 'Share a brief note about your travel requirements (min. 10 characters).';
+  }
+
+  return errors;
+}
+
+export function generateTrackingId(
+  existingIds: string[],
+  prefix: 'DD' | 'INQ' = 'DD',
+  seedNumber?: number
+): string {
+  const existingSet = new Set(existingIds.map((id) => id.trim().toUpperCase()));
+  let attempt = seedNumber ?? (prefix === 'INQ' ? 210 + Math.floor(Math.random() * 780) : 1200 + Math.floor(Math.random() * 8600));
+  let candidate = `${prefix}-2026-${attempt}`;
+  while (existingSet.has(candidate)) {
+    attempt += 1;
+    candidate = `${prefix}-2026-${attempt}`;
+  }
+  return candidate;
+}
+
+export function filterCountries(
+  countries: CountryVisa[],
+  query: string,
+  region: RegionFilter
+): CountryVisa[] {
+  const normalizedQuery = query.trim().toLowerCase();
+  return countries.filter((country) => {
+    const matchesRegion = region === 'All' || country.region === region;
+    if (!matchesRegion) {
+      return false;
+    }
+    if (!normalizedQuery) {
+      return true;
+    }
+    return (
+      country.name.toLowerCase().includes(normalizedQuery) ||
+      country.capital.toLowerCase().includes(normalizedQuery) ||
+      country.code.toLowerCase().includes(normalizedQuery) ||
+      country.summary.toLowerCase().includes(normalizedQuery) ||
+      country.processingMode.toLowerCase().includes(normalizedQuery)
+    );
+  });
+}
+
+export function filterPackages(packages: TourPackage[], category: PackageCategory): TourPackage[] {
+  if (category === 'All') {
+    return packages;
+  }
+  return packages.filter((pkg) => pkg.category === category);
+}
+
+export function computeChecklistProgress(
+  country: CountryVisa,
+  checkedIds: string[]
+): { completedRequired: number; totalRequired: number; percent: number; ready: boolean } {
+  const requiredItems = country.checklist.filter((item) => item.required);
+  const checkedSet = new Set(checkedIds);
+  const completedRequired = requiredItems.filter((item) => checkedSet.has(item.id)).length;
+  const totalRequired = requiredItems.length;
+  const percent = totalRequired === 0 ? 100 : Math.round((completedRequired / totalRequired) * 100);
+  return {
+    completedRequired,
+    totalRequired,
+    percent,
+    ready: completedRequired === totalRequired && totalRequired > 0,
+  };
+}
+
+export function lookupApplication(
+  bookings: VisaBooking[],
+  rawTrackingId: string
+): VisaBooking | undefined {
+  const normalized = rawTrackingId.trim().toUpperCase();
+  if (!normalized) {
+    return undefined;
+  }
+  return bookings.find((b) => b.trackingId.trim().toUpperCase() === normalized);
+}
+
+export function buildNewBookingRecord(params: {
+  trackingId: string;
+  country: CountryVisa;
+  option: VisaOption;
+  speed: ProcessingSpeed;
+  travelers: number;
+  doorstepPickup: boolean;
+  form: BookingFormValues;
+  now?: Date;
+}): VisaBooking {
+  const now = params.now ?? new Date();
+  const quote = calculateBookingQuote({
+    option: params.option,
+    speed: params.speed,
+    travelers: params.travelers,
+    doorstepPickup: params.doorstepPickup,
+  });
+
+  const dateStr = now.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+  });
+  const timeStr = now.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
+  const expectedDays = params.speed === 'urgent' ? 1 : params.speed === 'express' ? 2 : 5;
+  const dispatchDate = new Date(now.getTime() + expectedDays * 24 * 60 * 60 * 1000);
+  const expectedDispatch = `Est. ${dispatchDate.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })}`;
+
+  const timeline: TimelineEvent[] = [
+    {
+      stage: 'Documents Received',
+      dateLabel: `${dateStr} · ${timeStr} IST`,
+      note: `Visa inquiry logged for ${quote.travelers} traveler${quote.travelers > 1 ? 's' : ''} (${params.option.label}).`,
+      completed: true,
+      current: true,
+    },
+    {
+      stage: 'Verification & Filing',
+      dateLabel: 'Next step',
+      note: 'Dreamy Destination consultant will review documents and confirm slots.',
+      completed: false,
+      current: false,
+    },
+    {
+      stage: 'Under Embassy Review',
+      dateLabel: 'Pending',
+      note: `${params.country.name} immigration / consulate screening stage.`,
+      completed: false,
+      current: false,
+    },
+    {
+      stage: 'Approved & Dispatched',
+      dateLabel: 'Pending',
+      note: params.doorstepPickup
+        ? 'Insured return courier to your Delhi address.'
+        : 'Digital PDF e-visa & email/WhatsApp dispatch upon clearance.',
+      completed: false,
+      current: false,
+    },
+  ];
+
+  return {
+    trackingId: params.trackingId,
+    createdAt: now.toISOString(),
+    countryId: params.country.id,
+    countryName: params.country.name,
+    visaOptionId: params.option.id,
+    visaLabel: params.option.label,
+    speed: params.speed,
+    travelers: quote.travelers,
+    doorstepPickup: params.doorstepPickup,
+    travelerName: params.form.travelerName.trim(),
+    email: params.form.email.trim(),
+    phone: params.form.phone.trim(),
+    passportNumber: params.form.passportNumber.trim().toUpperCase(),
+    travelDate: params.form.travelDate,
+    notes: params.form.notes.trim(),
+    totalINR: quote.grandTotal,
+    status: 'Documents Received',
+    expectedDispatch,
+    officeAssigned: 'Sawda Colony Desk, Delhi',
+    timeline,
+  };
+}
+
+function escapeCsvCell(value: string | number | undefined): string {
+  const str = String(value ?? '');
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function inquiriesToCsv(inquiries: CustomerInquiry[]): string {
+  const header = [
+    'ID',
+    'Date',
+    'Service',
+    'Destination',
+    'Customer Name',
+    'Email',
+    'Phone',
+    'Travel Date',
+    'Travelers',
+    'Estimated INR',
+    'Status',
+    'Details',
+  ];
+  const rows = inquiries.map((inq) => [
+    inq.id,
+    inq.createdAt.slice(0, 10),
+    inq.serviceType,
+    inq.destination,
+    inq.customerName,
+    inq.email,
+    inq.phone,
+    inq.travelDate,
+    inq.travelers,
+    inq.estimatedINR ?? '',
+    inq.status,
+    inq.details,
+  ]);
+  return [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
+}

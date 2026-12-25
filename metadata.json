@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Visa & Travels",
+  "description": "Global visa processing, document legalization, e-visa desk, and live application tracking platform across New Delhi and Dubai.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

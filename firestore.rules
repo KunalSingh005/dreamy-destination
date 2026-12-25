@@ -1,0 +1,416 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        (
+          'email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() in [
+            'kunalhlc10@gmail.com',
+            'destinationdreamyy@gmail.com'
+          ]
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 120 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$');
+    }
+
+    function isValidOptionalUrl(data, key) {
+      return !(key in data) || (data[key] is string && data[key].size() <= 500);
+    }
+
+    function isValidServiceType(val) {
+      return val is string && val in [
+        'Visa Consultancy',
+        'Tour Packages',
+        'Flight Tickets',
+        'Rail Europe',
+        'Transfers',
+        'Travel Insurance',
+        'General Inquiry'
+      ];
+    }
+
+    function isValidPackageCategory(val) {
+      return val is string && val in [
+        'International',
+        'Honeymoon',
+        'Family & Group',
+        'Domestic'
+      ];
+    }
+
+    function isValidInquiryStatus(val) {
+      return val is string && val in ['New', 'Contacted', 'Quoted', 'Confirmed'];
+    }
+
+    function isValidVisaStatus(val) {
+      return val is string && val in [
+        'Documents Received',
+        'Verification & Filing',
+        'Under Embassy Review',
+        'Approved & Dispatched'
+      ];
+    }
+
+    function isValidSpeed(val) {
+      return val is string && val in ['standard', 'express', 'urgent'];
+    }
+
+    function isValidTimelineStep(step) {
+      return step is map &&
+        step.keys().hasAll(['stage', 'dateLabel', 'note', 'completed', 'current']) &&
+        step.keys().hasOnly(['stage', 'dateLabel', 'note', 'completed', 'current']) &&
+        isValidVisaStatus(step.stage) &&
+        step.dateLabel is string && step.dateLabel.size() >= 1 && step.dateLabel.size() <= 60 &&
+        step.note is string && step.note.size() >= 1 && step.note.size() <= 240 &&
+        step.completed is bool &&
+        step.current is bool;
+    }
+
+    function isValidTimeline(listVal) {
+      return listVal is list &&
+        listVal.size() == 4 &&
+        isValidTimelineStep(listVal[0]) &&
+        isValidTimelineStep(listVal[1]) &&
+        isValidTimelineStep(listVal[2]) &&
+        isValidTimelineStep(listVal[3]);
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (called on BOTH create & update)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == uid && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        isValidEmail(data.email) &&
+        isValidOptionalUrl(data, 'photoURL') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'addedBy', 'addedAt']) &&
+        data.keys().hasOnly(['email', 'addedBy', 'addedAt']) &&
+        isValidEmail(data.email) &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+        data.addedAt is timestamp;
+    }
+
+    function isValidPackage(data, packageId) {
+      return data.keys().hasAll([
+          'id', 'title', 'destination', 'category', 'duration',
+          'priceINR', 'priceNote', 'highlights', 'accentCode', 'featured',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'destination', 'category', 'duration',
+          'priceINR', 'priceNote', 'highlights', 'accentCode', 'featured',
+          'image', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == packageId && isValidId(data.id) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.destination is string && data.destination.size() >= 2 && data.destination.size() <= 120 &&
+        isValidPackageCategory(data.category) &&
+        data.duration is string && data.duration.size() >= 2 && data.duration.size() <= 60 &&
+        data.priceINR is number && data.priceINR > 0 && data.priceINR <= 10000000 &&
+        data.priceNote is string && data.priceNote.size() <= 120 &&
+        data.highlights is list && data.highlights.size() >= 1 && data.highlights.size() <= 12 &&
+        data.highlights[0] is string && data.highlights[0].size() <= 80 &&
+        data.accentCode is string && data.accentCode.size() >= 2 && data.accentCode.size() <= 10 &&
+        data.featured is bool &&
+        isValidOptionalUrl(data, 'image') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data, inquiryId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'serviceType', 'destination', 'customerName',
+          'email', 'phone', 'travelDate', 'travelers', 'details',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'serviceType', 'destination', 'customerName',
+          'email', 'phone', 'travelDate', 'travelers', 'details',
+          'estimatedINR', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == inquiryId && isValidId(data.id) &&
+        data.ownerUid is string && isValidId(data.ownerUid) &&
+        isValidServiceType(data.serviceType) &&
+        data.destination is string && data.destination.size() >= 1 && data.destination.size() <= 120 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        isValidEmail(data.email) &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 25 &&
+        data.travelDate is string && data.travelDate.size() >= 1 && data.travelDate.size() <= 40 &&
+        data.travelers is number && data.travelers >= 1 && data.travelers <= 50 &&
+        data.details is string && data.details.size() >= 3 && data.details.size() <= 1000 &&
+        (!('estimatedINR' in data) || (data.estimatedINR is number && data.estimatedINR >= 0 && data.estimatedINR <= 50000000)) &&
+        isValidInquiryStatus(data.status) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data, trackingId) {
+      return data.keys().hasAll([
+          'trackingId', 'ownerUid', 'countryId', 'countryName', 'visaOptionId',
+          'visaLabel', 'speed', 'travelers', 'doorstepPickup', 'travelerName',
+          'email', 'phone', 'passportNumber', 'travelDate', 'notes',
+          'totalINR', 'status', 'expectedDispatch', 'officeAssigned',
+          'timeline', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingId', 'ownerUid', 'countryId', 'countryName', 'visaOptionId',
+          'visaLabel', 'speed', 'travelers', 'doorstepPickup', 'travelerName',
+          'email', 'phone', 'passportNumber', 'travelDate', 'notes',
+          'totalINR', 'status', 'expectedDispatch', 'officeAssigned',
+          'timeline', 'createdAt', 'updatedAt'
+        ]) &&
+        data.trackingId is string && data.trackingId == trackingId && isValidId(data.trackingId) &&
+        data.ownerUid is string && isValidId(data.ownerUid) &&
+        data.countryId is string && data.countryId.size() >= 1 && data.countryId.size() <= 40 &&
+        data.countryName is string && data.countryName.size() >= 1 && data.countryName.size() <= 80 &&
+        data.visaOptionId is string && data.visaOptionId.size() >= 1 && data.visaOptionId.size() <= 60 &&
+        data.visaLabel is string && data.visaLabel.size() >= 1 && data.visaLabel.size() <= 120 &&
+        isValidSpeed(data.speed) &&
+        data.travelers is number && data.travelers >= 1 && data.travelers <= 12 &&
+        data.doorstepPickup is bool &&
+        data.travelerName is string && data.travelerName.size() >= 2 && data.travelerName.size() <= 100 &&
+        isValidEmail(data.email) &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 25 &&
+        data.passportNumber is string && data.passportNumber.matches('^[A-Z0-9]{6,20}$') &&
+        data.travelDate is string && data.travelDate.size() >= 1 && data.travelDate.size() <= 40 &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.totalINR is number && data.totalINR >= 0 && data.totalINR <= 50000000 &&
+        isValidVisaStatus(data.status) &&
+        data.expectedDispatch is string && data.expectedDispatch.size() >= 1 && data.expectedDispatch.size() <= 80 &&
+        data.officeAssigned is string && data.officeAssigned.size() >= 1 && data.officeAssigned.size() <= 80 &&
+        isValidTimeline(data.timeline) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTrackingPublic(data, trackingId) {
+      return data.keys().hasAll([
+          'trackingId', 'countryId', 'countryName', 'visaLabel', 'speed',
+          'travelers', 'status', 'expectedDispatch', 'officeAssigned',
+          'timeline', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingId', 'countryId', 'countryName', 'visaLabel', 'speed',
+          'travelers', 'status', 'expectedDispatch', 'officeAssigned',
+          'timeline', 'updatedAt'
+        ]) &&
+        data.trackingId is string && data.trackingId == trackingId && isValidId(data.trackingId) &&
+        data.countryId is string && data.countryId.size() >= 1 && data.countryId.size() <= 40 &&
+        data.countryName is string && data.countryName.size() >= 1 && data.countryName.size() <= 80 &&
+        data.visaLabel is string && data.visaLabel.size() >= 1 && data.visaLabel.size() <= 120 &&
+        isValidSpeed(data.speed) &&
+        data.travelers is number && data.travelers >= 1 && data.travelers <= 12 &&
+        isValidVisaStatus(data.status) &&
+        data.expectedDispatch is string && data.expectedDispatch.size() >= 1 && data.expectedDispatch.size() <= 80 &&
+        data.officeAssigned is string && data.officeAssigned.size() >= 1 && data.officeAssigned.size() <= 80 &&
+        isValidTimeline(data.timeline) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChecklist(data, countryId) {
+      return data.keys().hasAll(['countryId', 'checkedIds', 'updatedAt']) &&
+        data.keys().hasOnly(['countryId', 'checkedIds', 'updatedAt']) &&
+        data.countryId is string && data.countryId == countryId && isValidId(data.countryId) &&
+        data.checkedIds is list && data.checkedIds.size() <= 30 &&
+        (data.checkedIds.size() == 0 || (data.checkedIds[0] is string && data.checkedIds[0].size() <= 60)) &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // User Profiles (PII protected: owner or admin only; no role field allowed)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isOwner(uid) &&
+        isValidUserProfile(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) &&
+        isValidUserProfile(incoming(), uid) &&
+        isOwner(uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+
+      // Per-user visa checklist progress
+      match /checklists/{countryId} {
+        allow get: if isValidId(uid) && isValidId(countryId) && isOwner(uid);
+        allow list: if isValidId(uid) && isOwner(uid);
+        allow create: if isValidId(uid) && isValidId(countryId) &&
+          isOwner(uid) &&
+          isValidChecklist(incoming(), countryId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(uid) && isValidId(countryId) &&
+          isValidChecklist(incoming(), countryId) &&
+          isOwner(uid) &&
+          incoming().countryId == existing().countryId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['checkedIds', 'updatedAt']);
+        allow delete: if isValidId(uid) && isValidId(countryId) && isOwner(uid);
+      }
+    }
+
+    // Admin Registry (read by self or admin; mutations strictly by existing admin)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isAdmin() &&
+        isValidAdminRecord(incoming()) &&
+        incoming().addedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Public Tour Packages Catalog (no PII; mutations strictly by admin)
+    match /packages/{packageId} {
+      allow get: if isValidId(packageId);
+      allow list: if true;
+      allow create: if isValidId(packageId) &&
+        isAdmin() &&
+        isValidPackage(incoming(), packageId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(packageId) &&
+        isValidPackage(incoming(), packageId) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'destination', 'category', 'duration',
+          'priceINR', 'priceNote', 'highlights', 'accentCode',
+          'featured', 'image', 'updatedAt'
+        ]);
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    // Customer Inquiries (PII protected: owner or admin only)
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isVerified() && (
+        existing().ownerUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerified() && (
+        existing().ownerUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(inquiryId) &&
+        isVerified() &&
+        isValidInquiry(incoming(), inquiryId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'New' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(inquiryId) &&
+        isValidInquiry(incoming(), inquiryId) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // Visa Bookings (PII incl. passport: strictly owner or admin)
+    match /bookings/{trackingId} {
+      allow get: if isValidId(trackingId) && isVerified() && (
+        existing().ownerUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerified() && (
+        existing().ownerUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(trackingId) &&
+        isVerified() &&
+        isValidBooking(incoming(), trackingId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'Documents Received' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/trackingPublic/$(trackingId));
+      allow update: if isValidId(trackingId) &&
+        isValidBooking(incoming(), trackingId) &&
+        isAdmin() &&
+        incoming().trackingId == existing().trackingId &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'expectedDispatch', 'timeline', 'updatedAt'
+        ]);
+      allow delete: if isValidId(trackingId) && isAdmin();
+    }
+
+    // Public Non-PII Visa Tracking Lookup (single-doc get only; no list scraping)
+    match /trackingPublic/{trackingId} {
+      allow get: if isValidId(trackingId);
+      allow list: if false;
+      allow create: if isValidId(trackingId) &&
+        isVerified() &&
+        isValidTrackingPublic(incoming(), trackingId) &&
+        incoming().status == 'Documents Received' &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/bookings/$(trackingId)) &&
+        getAfter(/databases/$(database)/documents/bookings/$(trackingId)).data.ownerUid == request.auth.uid;
+      allow update: if isValidId(trackingId) &&
+        isValidTrackingPublic(incoming(), trackingId) &&
+        isAdmin() &&
+        incoming().trackingId == existing().trackingId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'expectedDispatch', 'timeline', 'updatedAt'
+        ]);
+      allow delete: if isValidId(trackingId) && isAdmin();
+    }
+  }
+}
