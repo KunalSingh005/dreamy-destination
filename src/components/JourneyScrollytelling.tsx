@@ -160,7 +160,7 @@ export function JourneyScrollytelling({ onStartInquiry }: JourneyScrollytellingP
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#060F1C] via-[#060F1C]/86 to-transparent lg:h-44 lg:via-[#060F1C]/72"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] bg-gradient-to-t from-[#060F1C] via-[#060F1C]/88 to-transparent lg:h-44 lg:via-[#060F1C]/72"
         />
 
         {/* Semantic Editorial Story Layer */}
@@ -258,7 +258,7 @@ export function JourneyScrollytelling({ onStartInquiry }: JourneyScrollytellingP
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
               <nav
                 aria-label="3D journey chapters"
-                className="flex items-center gap-1 overflow-x-auto sm:gap-2"
+                className="grid w-full grid-cols-5 gap-1 sm:flex sm:w-auto sm:items-center sm:gap-2"
               >
                 {JOURNEY_STAGES.map((item) => {
                   const isActive = item.index === telemetry.stageIndex;
@@ -268,7 +268,7 @@ export function JourneyScrollytelling({ onStartInquiry }: JourneyScrollytellingP
                       key={item.number}
                       type="button"
                       onClick={() => handleJumpToStage(item.index)}
-                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      className={`inline-flex min-h-[34px] flex-col items-center justify-center gap-0 rounded px-1 py-1 text-[10px] font-medium whitespace-nowrap transition-colors sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs ${
                         isActive
                           ? 'bg-[#E5C158] text-[#0B192C]'
                           : isPassed
@@ -276,8 +276,8 @@ export function JourneyScrollytelling({ onStartInquiry }: JourneyScrollytellingP
                             : 'text-white/65 hover:bg-white/8 hover:text-white'
                       }`}
                     >
-                      <span className="font-mono text-[10px] tabular-nums">{item.number}</span>
-                      <span>{item.shortLabel}</span>
+                      <span className="font-mono text-[10px] leading-none tabular-nums">{item.number}</span>
+                      <span className="leading-tight sm:leading-normal">{item.shortLabel}</span>
                     </button>
                   );
                 })}
@@ -294,7 +294,7 @@ export function JourneyScrollytelling({ onStartInquiry }: JourneyScrollytellingP
               <div
                 role="group"
                 aria-label="Select 3D flight destination"
-                className="flex items-center gap-1 overflow-x-auto"
+                className="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto sm:items-center"
               >
                 {JOURNEY_DESTINATIONS.map((dest) => {
                   const active = dest.id === activeDestId;
@@ -303,7 +303,7 @@ export function JourneyScrollytelling({ onStartInquiry }: JourneyScrollytellingP
                       key={dest.id}
                       type="button"
                       onClick={() => handleSelectDest(dest.id)}
-                      className={`inline-flex min-h-[32px] items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      className={`inline-flex min-h-[32px] items-center justify-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors sm:px-2.5 ${
                         active
                           ? 'bg-white/14 text-[#E5C158]'
                           : 'text-white/62 hover:bg-white/6 hover:text-white'

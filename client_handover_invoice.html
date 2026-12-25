@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dreamy Destination — Invoice &amp; Client Handover Pack</title>
+  <style>
+    :root {
+      --navy: #0B192C;
+      --navy-soft: #132844;
+      --gold: #C89B3C;
+      --gold-light: #E5C158;
+      --gold-pale: #FBF6EA;
+      --ink: #17212F;
+      --muted: #556173;
+      --line: #DDE2E9;
+      --bg: #EEF1F5;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .toolbar {
+      width: 210mm;
+      max-width: calc(100vw - 24px);
+      margin: 18px auto 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 16px;
+      box-shadow: 0 4px 16px rgba(11, 25, 44, 0.05);
+    }
+
+    .toolbar-note {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .toolbar-note strong {
+      color: var(--navy);
+    }
+
+    .btn-print {
+      appearance: none;
+      border: none;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 10px 18px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background: var(--navy-soft);
+    }
+
+    /* Exact A4 Page Sheet */
+    .page {
+      width: 210mm;
+      height: 297mm;
+      margin: 0 auto 22px;
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      box-shadow: 0 12px 34px rgba(11, 25, 44, 0.09);
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .page:last-of-type {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    /* Luxury Navy Header Band */
+    .hero-band {
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 24px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      border-bottom: 4px solid var(--gold);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: var(--gold);
+      color: var(--navy);
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 700;
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      font-weight: 700;
+    }
+
+    .doc-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-weight: 600;
+      margin: 0 0 4px;
+      letter-spacing: -0.01em;
+      color: #FFFFFF;
+    }
+
+    .doc-sub {
+      margin: 0;
+      font-size: 12px;
+      color: #CBD5E1;
+    }
+
+    .meta-box {
+      text-align: right;
+      font-size: 11.5px;
+      white-space: nowrap;
+      padding-top: 2px;
+    }
+
+    .meta-row {
+      margin-bottom: 3px;
+      color: #CBD5E1;
+    }
+
+    .meta-row span {
+      color: var(--gold-light);
+      font-weight: 600;
+    }
+
+    .status-chip {
+      display: inline-block;
+      margin-top: 4px;
+      background: var(--gold);
+      color: var(--navy) !important;
+      padding: 2px 9px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Main Content Area */
+    .body {
+      padding: 22px 32px 16px;
+      flex: 1 1 auto;
+    }
+
+    .editable {
+      outline: none;
+      border-bottom: 1px dashed rgba(200, 155, 60, 0.6);
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    .editable:focus {
+      background: var(--gold-pale);
+      border-bottom-color: var(--gold);
+    }
+
+    .parties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+      color: #A67B1F;
+      margin: 0 0 6px;
+    }
+
+    .party-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 0 0 3px;
+    }
+
+    .party-lines {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.48;
+      white-space: pre-line;
+    }
+
+    /* Deliverables Table — Fixed Layout for Crisp Alignment */
+    table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      margin: 6px 0 14px;
+      font-size: 11.5px;
+    }
+
+    thead th {
+      text-align: left;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 9px 10px;
+    }
+
+    thead th.num {
+      text-align: right;
+    }
+
+    tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #F8FAFC;
+    }
+
+    tbody td.num {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .item-title {
+      font-weight: 700;
+      color: var(--navy);
+      font-size: 11.5px;
+      margin: 0 0 2px;
+    }
+
+    .item-desc {
+      margin: 0;
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.38;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      background: #EEF2F6;
+      color: var(--navy);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    /* Totals */
+    .totals-wrap {
+      display: flex;
+      justify-content: flex-end;
+      margin: 6px 0 16px;
+    }
+
+    .totals {
+      width: 280px;
+      font-size: 12px;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 10px;
+      color: var(--muted);
+      border-bottom: 1px solid #EEF1F5;
+    }
+
+    .total-row strong {
+      color: var(--navy);
+    }
+
+    .total-row.grand {
+      margin-top: 6px;
+      padding: 10px 12px;
+      background: var(--navy);
+      color: #FFFFFF;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border-bottom: none;
+    }
+
+    .total-row.grand .val {
+      color: var(--gold-light);
+    }
+
+    /* Payment Details Box */
+    .payment-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      padding: 14px 18px;
+      background: var(--gold-pale);
+      border: 1.5px solid var(--gold);
+      border-radius: 8px;
+      font-size: 11.5px;
+    }
+
+    /* Page 2 Handover Grid */
+    .info-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 4px 0 18px;
+    }
+
+    .card {
+      background: #F8FAFC;
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--navy);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+
+    .card.gold-top {
+      border-top-color: var(--gold);
+      background: var(--gold-pale);
+    }
+
+    .card h4 {
+      margin: 0 0 6px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #A67B1F;
+    }
+
+    .card p, .card li {
+      margin: 0 0 4px;
+      color: var(--ink);
+      font-size: 11.3px;
+      line-height: 1.42;
+    }
+
+    .card ul {
+      margin: 4px 0 0;
+      padding-left: 16px;
+    }
+
+    .terms-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 18px;
+      background: #FFFFFF;
+    }
+
+    .terms-list {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      font-size: 11.2px;
+      color: var(--muted);
+    }
+
+    .terms-list li {
+      margin-bottom: 6px;
+      line-height: 1.42;
+    }
+
+    .terms-list strong {
+      color: var(--navy);
+    }
+
+    .sign-row {
+      margin-top: 26px;
+      padding-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 44px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .sign-line {
+      border-bottom: 1.5px solid var(--navy);
+      height: 36px;
+      margin-bottom: 6px;
+    }
+
+    /* Footer Band */
+    .footer-bar {
+      background: var(--navy);
+      color: #CBD5E1;
+      border-top: 2px solid var(--gold);
+      padding: 10px 32px;
+      font-size: 10.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer-bar strong {
+      color: var(--gold-light);
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .page {
+        margin: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+      }
+      .editable {
+        border-bottom: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-note">
+      <strong>PDF mein poore colors ke liye:</strong> Click <strong>Print / Save PDF</strong> → <strong>More settings</strong> → <strong>Background graphics</strong> ON rakho (ab default bhi forced hai) &amp; Margins = <strong>None</strong>.
+    </div>
+    <button class="btn-print" onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  <!-- PAGE 1: INVOICE (EXACT A4) -->
+  <section class="page">
+    <header class="hero-band">
+      <div>
+        <div class="brand-row">
+          <span class="brand-mark">D</span>
+          <span class="brand-eyebrow">Project Completion Invoice</span>
+        </div>
+        <h1 class="doc-title">Website Design &amp; Development</h1>
+        <p class="doc-sub">Dreamy Destination — Travel Agency &amp; Visa Consultancy Web Platform</p>
+      </div>
+      <div class="meta-box">
+        <div class="meta-row">Invoice No: <span class="editable" contenteditable="true">DD-INV-2026-001</span></div>
+        <div class="meta-row">Issue Date: <span class="editable" contenteditable="true">25 Dec 2026</span></div>
+        <div class="meta-row">Due Date: <span class="editable" contenteditable="true">Upon Handover</span></div>
+        <div><span class="status-chip editable" contenteditable="true">Payment Due</span></div>
+      </div>
+    </header>
+
+    <div class="body">
+      <div class="parties">
+        <div>
+          <p class="section-label">From (Developer)</p>
+          <p class="party-name editable" contenteditable="true">Kunal Singh</p>
+          <p class="party-lines editable" contenteditable="true">Web Developer &amp; Designer
+Email: kunalhlc10@gmail.com
+Phone: +91 [Your Phone Number]
+Delhi, India</p>
+        </div>
+        <div>
+          <p class="section-label">Bill To (Client)</p>
+          <p class="party-name">Dreamy Destination</p>
+          <p class="party-lines">Attn: Joginder Thakur (Lead Advisor)
+B-1010, Block B, Sawda Colony, Delhi – 110081, India
+Email: destinationdreamyy@gmail.com
+Phone: +91 98735 58846 (temporary checking no.)</p>
+        </div>
+      </div>
+
+      <p class="section-label">Deliverables &amp; Billing Summary</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 6%;">#</th>
+            <th style="width: 60%;">Description</th>
+            <th style="width: 12%;">Qty</th>
+            <th class="num" style="width: 22%;">Amount (INR)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>01</td>
+            <td>
+              <p class="item-title">Custom Luxury Brand Website &amp; Mobile Responsive UI</p>
+              <p class="item-desc">Navy, Gold &amp; White theme, Hero quick-inquiry starter, 6 travel service tabs, Tour Packages catalog with filters, Reviews, Sawda Colony Contact &amp; Maps, policy modals, and copy protection.</p>
+            </td>
+            <td>1 Project</td>
+            <td class="num"><span class="editable" contenteditable="true">₹18,000</span></td>
+          </tr>
+          <tr>
+            <td>02</td>
+            <td>
+              <p class="item-title">Interactive 3D Voyage (Scroll-Driven Three.js Experience)</p>
+              <p class="item-desc">5-chapter scroll-driven 3D globe from New Delhi with jetliner, golden route arcs for 6 flagship destinations (Dubai, Paris &amp; Swiss, London, Maldives, Singapore, Tokyo &amp; Kyoto), and live telemetry.</p>
+            </td>
+            <td>1 Module</td>
+            <td class="num"><span class="editable" contenteditable="true">₹10,000</span></td>
+          </tr>
+          <tr>
+            <td>03</td>
+            <td>
+              <p class="item-title">14-Country Visa Guides, Checklists &amp; Live Tracking</p>
+              <p class="item-desc">Country-wise visa checklists (saved per user), search/region filtering, and stage-by-stage visa application tracking portal (<span class="mono">DD-YYYY-XXXX</span>) with PII isolation.</p>
+            </td>
+            <td>1 Module</td>
+            <td class="num"><span class="editable" contenteditable="true">₹8,000</span></td>
+          </tr>
+          <tr>
+            <td>04</td>
+            <td>
+              <p class="item-title">Firebase Backend, Google Sign-In &amp; Dual-Admin Dashboard</p>
+              <p class="item-desc">Cloud Firestore database, hardened security rules, Google Auth for customers &amp; 2 admin accounts (<span class="mono">kunalhlc10@gmail.com</span>, <span class="mono">destinationdreamyy@gmail.com</span>), inquiry/booking/package management.</p>
+            </td>
+            <td>1 Setup</td>
+            <td class="num"><span class="editable" contenteditable="true">₹9,000</span></td>
+          </tr>
+          <tr>
+            <td>05</td>
+            <td>
+              <p class="item-title">Production Deployment (GitHub + Vercel + Firebase Live)</p>
+              <p class="item-desc">Live HTTPS hosting setup, authorized domain connection, image &amp; performance verification, and temporary phone setup (official phone swap included free when received).</p>
+            </td>
+            <td>1 Launch</td>
+            <td class="num"><span class="editable" contenteditable="true">₹5,000</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="totals-wrap">
+        <div class="totals">
+          <div class="total-row">
+            <span>Subtotal (Market Value)</span>
+            <strong class="editable" contenteditable="true">₹50,000</strong>
+          </div>
+          <div class="total-row">
+            <span>First-Client / Startup Discount</span>
+            <strong class="editable" contenteditable="true" style="color: #166534;">− ₹32,000</strong>
+          </div>
+          <div class="total-row">
+            <span>Less: Advance Received</span>
+            <strong class="editable" contenteditable="true">₹0</strong>
+          </div>
+          <div class="total-row">
+            <span>GST / Taxes</span>
+            <strong class="editable" contenteditable="true">₹0 (N/A)</strong>
+          </div>
+          <div class="total-row grand">
+            <span>Final Payable</span>
+            <span class="val editable" contenteditable="true">₹18,000</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="payment-grid">
+        <div>
+          <p class="section-label">UPI Payment Details</p>
+          <p class="party-lines editable" contenteditable="true">UPI ID: [your-upi-id@bank]
+Name: [Your Full Name]
+Apps: Google Pay / PhonePe / Paytm</p>
+        </div>
+        <div>
+          <p class="section-label">Bank Transfer Details (NEFT / IMPS)</p>
+          <p class="party-lines editable" contenteditable="true">Account Name: [Your Full Name]
+Bank: [Bank Name]
+Account No: [XXXX XXXX XXXX]
+IFSC Code: [IFSC0000XXX]</p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer-bar">
+      <span>Live URL: <strong>https://dreamy-destination-eight.vercel.app/</strong></span>
+      <span>Thank you for your business! · Page 1 of 2</span>
+    </footer>
+  </section>
+
+  <!-- PAGE 2: CLIENT HANDOVER & ACCESS GUIDE (EXACT A4) -->
+  <section class="page">
+    <header class="hero-band">
+      <div>
+        <div class="brand-row">
+          <span class="brand-mark">D</span>
+          <span class="brand-eyebrow">Official Handover Document</span>
+        </div>
+        <h2 class="doc-title">Project Handover &amp; Access Guide</h2>
+        <p class="doc-sub">Everything needed to operate, manage, and update Dreamy Destination live.</p>
+      </div>
+      <div class="meta-box">
+        <div class="meta-row">Handover Date: <span class="editable" contenteditable="true">25 Dec 2026</span></div>
+        <div class="meta-row">Hosting: <span>Vercel (Free Hobby Plan)</span></div>
+        <div class="meta-row">Database: <span>Firebase (Free Spark Tier)</span></div>
+      </div>
+    </header>
+
+    <div class="body">
+      <div class="info-cards">
+        <div class="card">
+          <h4>Live Website</h4>
+          <p><strong>Production URL:</strong><br /><span class="mono">https://dreamy-destination-eight.vercel.app/</span></p>
+          <p style="margin-top:8px;"><strong>SSL / HTTPS:</strong> Enabled automatically by Vercel.</p>
+          <p><strong>Custom Domain (optional later):</strong> Purchase e.g. <span class="mono">dreamydestination.in</span> (₹500–₹900/yr) and connect in Vercel → Settings → Domains.</p>
+        </div>
+        <div class="card gold-top">
+          <h4>Admin Panel Access (2 Gmail IDs)</h4>
+          <p>Open the live website → footer → click <strong>Admin Login</strong> (or top <strong>Sign In</strong>) via Google:</p>
+          <ul>
+            <li><span class="mono">destinationdreamyy@gmail.com</span></li>
+            <li><span class="mono">kunalhlc10@gmail.com</span></li>
+          </ul>
+          <p style="margin-top:6px;">No separate password is needed — verified securely through Google &amp; Firebase rules.</p>
+        </div>
+        <div class="card">
+          <h4>What Admin Can Manage</h4>
+          <ul>
+            <li>View &amp; update customer inquiries (New → Confirmed)</li>
+            <li>Create, edit, or delete Tour Packages &amp; pricing</li>
+            <li>Update Visa Tracking stages &amp; dispatch dates</li>
+            <li>Copy website content freely (blocked for normal visitors)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Cloud Infrastructure</h4>
+          <p><strong>Firebase Project ID:</strong> <span class="mono">soy-heading-z4flp</span></p>
+          <p><strong>Authorized Domain:</strong> <span class="mono">dreamy-destination-eight.vercel.app</span></p>
+          <p><strong>GitHub Repository:</strong> <span class="mono">KunalSingh005/dreamy-destination</span></p>
+          <p style="margin-top:6px;">Code pushed to GitHub automatically rebuilds and updates the live Vercel website.</p>
+        </div>
+      </div>
+
+      <div class="terms-box">
+        <p class="section-label">Pending Items &amp; Post-Handover Terms</p>
+        <ul class="terms-list">
+          <li><strong>Official Phone Number Update (Included Free):</strong> Currently <span class="mono">+91 98735 58846</span> is set for checking. Once the official business number arrives, share it and it will be updated across all Call, WhatsApp, Footer &amp; Contact links.</li>
+          <li><strong>Social Media Links (Optional):</strong> Instagram, Facebook, LinkedIn, and YouTube links can be connected as soon as the official handles are ready.</li>
+          <li><strong>Free Hosting &amp; Usage Limits:</strong> Vercel Hobby and Firebase Spark free tiers handle normal small-business traffic at ₹0/month. If traffic grows substantially, upgrading plans directly in Vercel/Firebase is the client's responsibility.</li>
+          <li><strong>Post-Handover Support:</strong> Minor bug fixes during the first <span class="editable" contenteditable="true">15 days</span> after final payment are included. New features, extra pages, or major redesigns beyond this scope will be quoted separately.</li>
+          <li><strong>Legal &amp; Policy Content:</strong> Client should review the Privacy Policy, Terms &amp; Conditions, Refund Policy, and visa fees periodically to ensure they match current business/embassy policies.</li>
+        </ul>
+      </div>
+
+      <div class="sign-row">
+        <div>
+          <div class="sign-line"></div>
+          <strong style="color: var(--navy);">Developer Signature</strong><br />
+          <span class="editable" contenteditable="true">Kunal Singh</span>
+        </div>
+        <div>
+          <div class="sign-line"></div>
+          <strong style="color: var(--navy);">Client Acceptance (Dreamy Destination)</strong><br />
+          Joginder Thakur · Date: ________________
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer-bar">
+      <span>Dreamy Destination — B-1010, Block B, Sawda Colony, Delhi – 110081</span>
+      <span>Page 2 of 2</span>
+    </footer>
+  </section>
+</body>
+</html>

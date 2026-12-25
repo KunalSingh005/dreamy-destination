@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
+  Copy,
   Database,
   Download,
   LogOut,
@@ -21,6 +22,12 @@ import {
   VisaBooking,
 } from '../data/visaData';
 import { formatINR, inquiriesToCsv } from '../utils/bookingLogic';
+import {
+  ReplyLanguage,
+  buildSmartWhatsAppReply,
+  buildWhatsAppHref,
+  detectInquiryLanguage,
+} from '../utils/whatsappReply';
 
 interface AdminDrawerProps {
   open: boolean;
@@ -99,6 +106,40 @@ export function AdminDrawer({
   const [newNote, setNewNote] = useState('per person · land + transfers');
   const [newHighlights, setNewHighlights] = useState('');
   const [newError, setNewError] = useState('');
+
+  // Smart WhatsApp reply composer state
+  const [replyInquiryId, setReplyInquiryId] = useState<string | null>(null);
+  const [replyLang, setReplyLang] = useState<ReplyLanguage>('en');
+  const [replyDraft, setReplyDraft] = useState('');
+  const [replyCopiedId, setReplyCopiedId] = useState<string | null>(null);
+
+  function openReplyComposer(inq: CustomerInquiry) {
+    if (replyInquiryId === inq.id) {
+      setReplyInquiryId(null);
+      return;
+    }
+    const detected = detectInquiryLanguage(`${inq.destination} ${inq.details}`);
+    setReplyInquiryId(inq.id);
+    setReplyLang(detected);
+    setReplyDraft(buildSmartWhatsAppReply(inq, detected, packages));
+  }
+
+  function switchReplyLanguage(inq: CustomerInquiry, lang: ReplyLanguage) {
+    setReplyLang(lang);
+    setReplyDraft(buildSmartWhatsAppReply(inq, lang, packages));
+  }
+
+  async function copyReplyDraft(inqId: string) {
+    try {
+      await navigator.clipboard.writeText(replyDraft);
+      setReplyCopiedId(inqId);
+      window.setTimeout(() => {
+        setReplyCopiedId((prev) => (prev === inqId ? null : prev));
+      }, 1800);
+    } catch {
+      // Clipboard API can fail in restricted frames; admin can still copy directly from textarea.
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -426,8 +467,15 @@ export function AdminDrawer({
                   ) : (
                     <div className="mt-4 space-y-3">
                       {filteredInquiries.map((inq) => {
-                        const cleanWa = inq.phone.replace(/[^\d]/g, '');
-                        const waNumber = cleanWa.length === 10 ? `91${cleanWa}` : cleanWa;
+                        const isReplyOpen = replyInquiryId === inq.id;
+                        const activeDraft = isReplyOpen
+                          ? replyDraft
+                          : buildSmartWhatsAppReply(
+                              inq,
+                              detectInquiryLanguage(`${inq.destination} ${inq.details}`),
+                              packages
+                            );
+                        const waHref = buildWhatsAppHref(inq.phone, activeDraft);
                         return (
                           <article
                             key={inq.id}
@@ -460,18 +508,21 @@ export function AdminDrawer({
                                     </option>
                                   ))}
                                 </select>
-                                <a
-                                  href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-                                    `Hello ${inq.customerName}, this is Dreamy Destination regarding your inquiry ${inq.id} (${inq.serviceType} — ${inq.destination}).`
-                                  )}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={`Reply to ${inq.customerName} on WhatsApp`}
-                                  title="Reply on WhatsApp"
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#CBD5E1] bg-white text-[#0B192C] hover:border-[#C89B3C] hover:text-[#A67B1F]"
+                                <button
+                                  type="button"
+                                  onClick={() => openReplyComposer(inq)}
+                                  aria-label={`Prepare WhatsApp reply for ${inq.customerName}`}
+                                  aria-expanded={isReplyOpen}
+                                  title="Smart WhatsApp Reply"
+                                  className={`inline-flex h-8 items-center gap-1.5 rounded border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                                    isReplyOpen
+                                      ? 'border-[#0B192C] bg-[#0B192C] text-[#E5C158]'
+                                      : 'border-[#C89B3C] bg-[#FBF6E9] text-[#0B192C] hover:bg-[#F5E9C8]'
+                                  }`}
                                 >
                                   <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                                </a>
+                                  Reply
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => onDeleteInquiry(inq.id)}
@@ -495,6 +546,92 @@ export function AdminDrawer({
                                 </span>
                               )}
                             </div>
+
+                            {isReplyOpen && (
+                              <div className="mt-3 rounded-lg border border-[#C89B3C]/50 bg-white p-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div>
+                                    <p className="text-xs font-semibold text-[#0B192C]">
+                                      Smart WhatsApp Reply
+                                    </p>
+                                    <p className="text-[11px] text-[#64748B]">
+                                      Auto-prepared from your live rates &amp; visa checklist. Edit before sending if needed.
+                                    </p>
+                                  </div>
+                                  <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8F9FB] p-0.5">
+                                    {(['en', 'hinglish'] as ReplyLanguage[]).map((langOption) => {
+                                      const active = replyLang === langOption;
+                                      return (
+                                        <button
+                                          key={langOption}
+                                          type="button"
+                                          onClick={() => switchReplyLanguage(inq, langOption)}
+                                          className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                            active
+                                              ? 'bg-[#0B192C] text-[#E5C158]'
+                                              : 'text-[#475569] hover:text-[#0B192C]'
+                                          }`}
+                                        >
+                                          {langOption === 'en' ? 'English' : 'Hinglish'}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+
+                                <textarea
+                                  aria-label={`WhatsApp reply draft for ${inq.customerName}`}
+                                  value={replyDraft}
+                                  onChange={(e) => setReplyDraft(e.target.value)}
+                                  rows={9}
+                                  className="mt-2.5 w-full rounded-md border border-[#CBD5E1] bg-[#F8F9FB] p-2.5 text-xs leading-relaxed text-[#0B192C] focus:border-[#0B192C] focus:bg-white focus:outline-none"
+                                />
+
+                                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => void copyReplyDraft(inq.id)}
+                                    className="inline-flex h-8 items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 text-xs font-medium text-[#0B192C] hover:border-[#0B192C]"
+                                  >
+                                    {replyCopiedId === inq.id ? (
+                                      <>
+                                        <Check className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
+                                        Copied
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                        Copy Message
+                                      </>
+                                    )}
+                                  </button>
+
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => setReplyInquiryId(null)}
+                                      className="inline-flex h-8 items-center rounded px-2.5 text-xs font-medium text-[#64748B] hover:text-[#0B192C]"
+                                    >
+                                      Close
+                                    </button>
+                                    <a
+                                      href={waHref}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => {
+                                        if (inq.status === 'New') {
+                                          onUpdateInquiryStatus(inq.id, 'Contacted');
+                                        }
+                                      }}
+                                      className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#0B192C] px-3.5 text-xs font-semibold text-[#E5C158] hover:bg-[#132945]"
+                                    >
+                                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                      Send on WhatsApp
+                                    </a>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                           </article>
                         );
                       })}

@@ -568,10 +568,10 @@ export function mountJourneyScene(
     const jetScale = 1.24 + Math.sin(Math.PI * clampedT) * 0.28;
     jet.scale.setScalar(jetScale);
 
-    // Camera choreography: desktop shifts globe right; mobile frames globe cleanly in the upper viewport half
+    // Camera choreography: desktop shifts globe right; mobile frames globe cleanly above copy in the upper viewport half
     const mobile = isNarrow();
     const offsetX = mobile ? 0 : -1.26;
-    const baseZ = mobile ? 12.2 : 7.55;
+    const baseZ = mobile ? 19.5 : 7.55;
 
     // Choreographed camera distance across the 5 narrative chapters
     const stageZoom = [0.22, -0.52, 0.3, -0.22, 0.65];
@@ -583,11 +583,11 @@ export function mountJourneyScene(
       ) * 0.72;
 
     const camZ = baseZ + smoothZoom;
-    const camY = mobile ? 0.55 - p * 0.2 : 0.92 - Math.sin(p * Math.PI) * 0.28;
-    const camX = offsetX + Math.sin(p * Math.PI * 1.4) * (mobile ? 0.08 : 0.22);
+    const camY = mobile ? 0.45 - p * 0.1 : 0.92 - Math.sin(p * Math.PI) * 0.28;
+    const camX = offsetX + Math.sin(p * Math.PI * 1.4) * (mobile ? 0.05 : 0.22);
 
     _camPosTarget.set(camX, camY, camZ);
-    _lookTarget.set(mobile ? 0 : -1.22, mobile ? -1.35 : -0.18, 0);
+    _lookTarget.set(mobile ? 0 : -1.22, mobile ? -3.45 : -0.18, 0);
 
     camera.position.copy(_camPosTarget);
     camera.lookAt(_lookTarget);
