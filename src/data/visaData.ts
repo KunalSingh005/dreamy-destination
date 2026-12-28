@@ -182,6 +182,7 @@ export const RAJASTHAN_IMAGE = '/src/assets/images/pkg_rajasthan_palace_17984443
 export const SWISS_IMAGE = '/src/assets/images/dest_swiss_alps_1798118263454.jpg';
 export const MALDIVES_IMAGE = '/src/assets/images/dest_maldives_villas_1798118263829.jpg';
 export const LONDON_IMAGE = '/src/assets/images/dest_london_westminster_1798118262775.jpg';
+export const THAILAND_IMAGE = '/src/assets/images/pkg_thailand_bangkok_1798448384683.jpg';
 
 export const SPEED_CONFIG: Record<
   ProcessingSpeed,
@@ -378,6 +379,23 @@ export const INITIAL_PACKAGES: TourPackage[] = [
     ],
     image: DUBAI_IMAGE,
     accentCode: 'DXB',
+    featured: true,
+  },
+  {
+    id: 'pkg-thailand-pattaya-bangkok',
+    title: 'Thailand Pattaya & Bangkok 6N/7D',
+    destination: 'Pattaya (3N) · Bangkok (3N)',
+    category: 'International',
+    duration: '7 Days / 6 Nights',
+    priceINR: 29754,
+    priceNote: 'per person · 4 Adults (excl. GST)',
+    highlights: [
+      '4★ Grand Bella Pattaya & Ramada D’MA Bangkok',
+      'Alcazar Show, Coral Island & Floating Market',
+      'Chao Phraya Cruise, City Tour & Safari World',
+    ],
+    image: THAILAND_IMAGE,
+    accentCode: 'BKK',
     featured: true,
   },
   {

@@ -46,9 +46,9 @@ describe('normalizePackageDisplay', () => {
   });
 });
 
-describe('all 9 tour packages (incl. 4 Domestic) have complete premium quotations', () => {
+describe('all 10 tour packages (incl. 4 Domestic & Thailand 6N/7D) have complete premium quotations', () => {
   it('provides full detail records, WhatsApp messages, pricing & safe PDF filenames for every starter package', () => {
-    assert.equal(INITIAL_PACKAGES.length, 9);
+    assert.equal(INITIAL_PACKAGES.length, 10);
     for (const pkg of INITIAL_PACKAGES) {
       const detail = PACKAGE_DETAILS[pkg.id];
       assert.ok(detail, `missing PACKAGE_DETAILS for ${pkg.id}`);
@@ -63,6 +63,13 @@ describe('all 9 tour packages (incl. 4 Domestic) have complete premium quotation
         assert.equal(pricing.currency, 'AED');
         assert.equal(pricing.perPersonLabel, 'AED 1,950');
         assert.equal(pricing.totalLabel, 'AED 7,800');
+      } else if (pkg.id === 'pkg-thailand-pattaya-bangkok') {
+        assert.equal(pricing.currency, 'INR');
+        assert.equal(pricing.perPersonLabel, '₹29,754');
+        assert.equal(pricing.totalLabel, '₹1,19,017');
+        assert.equal(detail.days.length, 7);
+        assert.equal(detail.refCode, 'DD-QT-2026-PBHGF');
+        assert.ok(detail.taxNote.includes('THB 42,811.84'));
       } else {
         assert.equal(pricing.currency, 'INR');
         assert.ok(pricing.perPersonLabel.startsWith('₹'));
@@ -74,6 +81,7 @@ describe('all 9 tour packages (incl. 4 Domestic) have complete premium quotation
       assert.ok(msg.includes(detail.refCode));
       assert.ok(msg.includes(detail.hotelName));
       assert.ok(!msg.includes('98735 58846'), `old number leaked in ${pkg.id}`);
+      assert.ok(!/yutrp|artika|hari dhingra|9599234608/i.test(msg), `supplier info leaked in ${pkg.id}`);
       assert.ok(msg.length < 2800, `WhatsApp quote too long for ${pkg.id}: ${msg.length}`);
 
       const filename = buildPackagePdfFilename(pkg, detail);

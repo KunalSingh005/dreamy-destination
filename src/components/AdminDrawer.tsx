@@ -676,7 +676,7 @@ export function AdminDrawer({
                           className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 text-xs font-semibold text-[#0B192C] whitespace-nowrap shrink-0 hover:bg-[#F5E9C8] disabled:opacity-60"
                         >
                           <Database className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
-                          {seedingPackages ? 'Syncing…' : `Sync ${missingStarterCount} New Domestic`}
+                          {seedingPackages ? 'Syncing…' : `Sync ${missingStarterCount} New Packages`}
                         </button>
                       ) : null}
                       <button

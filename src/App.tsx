@@ -110,17 +110,9 @@ export default function App() {
         if (remote.length > 0) {
           const remoteIds = new Set(remote.map((p) => p.id));
           setSyncedDbPackageIds(Array.from(remoteIds));
-          // Show newly added Domestic starter packages immediately even before Admin clicks Sync
-          const newDomesticIds = [
-            'pkg-goa-domestic',
-            'pkg-kerala-domestic',
-            'pkg-rajasthan-domestic',
-          ];
-          const hasAnyNewDomestic = newDomesticIds.some((id) => remoteIds.has(id));
-          const extraDomestic = hasAnyNewDomestic
-            ? []
-            : INITIAL_PACKAGES.filter((p) => newDomesticIds.includes(p.id));
-          setPackages([...remote, ...extraDomestic]);
+          // Show newly added starter packages (Domestic & Thailand) immediately even before Admin clicks Sync
+          const missingStarter = INITIAL_PACKAGES.filter((p) => !remoteIds.has(p.id));
+          setPackages([...remote, ...missingStarter]);
           setPackagesEmptyInDb(false);
         } else {
           setSyncedDbPackageIds([]);
