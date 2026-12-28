@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+>
+  <url>
+    <loc>https://dreamy-destination-eight.vercel.app/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://dreamy-destination-eight.vercel.app/og-image.jpg</image:loc>
+      <image:title>Dreamy Destination — Travel Agency &amp; Visa Consultancy Delhi</image:title>
+      <image:caption>Domestic &amp; international tour packages, visa consultancy, flight tickets, Rail Europe passes, airport transfers, and travel insurance.</image:caption>
+    </image:image>
+  </url>
+</urlset>
