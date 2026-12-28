@@ -161,7 +161,7 @@ export function LocationAutocomplete({
           id={listboxId}
           role="listbox"
           aria-label="Suggested locations"
-          className="absolute left-0 right-0 z-50 mt-1.5 max-h-72 min-w-[260px] overflow-y-auto rounded-lg border border-[#E2E7EF] bg-white py-1.5 shadow-[0_18px_45px_-18px_rgba(11,25,44,0.32)]"
+          className="absolute left-0 right-0 z-50 mt-1.5 max-h-72 min-w-0 sm:min-w-[260px] overflow-y-auto rounded-lg border border-[#E2E7EF] bg-white py-1.5 shadow-[0_18px_45px_-18px_rgba(11,25,44,0.32)]"
         >
           {suggestions.length === 0 ? (
             <p className="px-3.5 py-3 text-xs text-[#64748B]">

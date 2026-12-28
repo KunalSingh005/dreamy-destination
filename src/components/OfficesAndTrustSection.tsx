@@ -16,7 +16,12 @@ import {
   TESTIMONIALS,
 } from '../data/visaData';
 import {
+  BUDGET_PRESETS,
+  formatINR,
+  formatTravelDateRange,
   InquiryFormValues,
+  isRouteService,
+  resolveBudgetEstimate,
   validateInquiryForm,
   ValidationErrors,
 } from '../utils/bookingLogic';
@@ -38,6 +43,7 @@ interface OfficesAndTrustSectionProps {
     travelDate: string;
     travelers: number;
     details: string;
+    estimatedINR?: number;
   }) => Promise<CustomerInquiry | null>;
 }
 
@@ -51,6 +57,39 @@ const SERVICE_OPTIONS: ServiceType[] = [
   'General Inquiry',
 ];
 
+function getContactRouteLabels(service: string): { from: string; to: string; fromPh: string; toPh: string } {
+  switch (service) {
+    case 'Flight Tickets':
+      return {
+        from: 'From (City / Airport)',
+        to: 'To (City / Airport)',
+        fromPh: 'DEL, BOM, BLR...',
+        toPh: 'DXB, GOI, LHR...',
+      };
+    case 'Rail Europe':
+      return {
+        from: 'From (Station / City)',
+        to: 'To (Station / City)',
+        fromPh: 'Paris, London...',
+        toPh: 'Zurich, Milan...',
+      };
+    case 'Transfers':
+      return {
+        from: 'Pickup Location',
+        to: 'Drop Location',
+        fromPh: 'IGI Airport, Delhi...',
+        toPh: 'Sawda Colony, Noida...',
+      };
+    default:
+      return {
+        from: 'Leaving From',
+        to: 'Going To (Destination)',
+        fromPh: 'DEL, Mumbai, Punjab...',
+        toPh: 'Goa, Kashmir, Dubai...',
+      };
+  }
+}
+
 export function OfficesAndTrustSection({
   isAuthenticated,
   userEmail,
@@ -62,12 +101,16 @@ export function OfficesAndTrustSection({
     name: '',
     email: '',
     phone: '',
-    service: 'Visa Consultancy',
+    service: 'Tour Packages',
+    origin: '',
     destination: '',
     travelDate: '',
-    travelers: 1,
+    endDate: '',
+    budget: '',
+    travelers: 2,
     message: '',
   });
+  const [customBudget, setCustomBudget] = useState('');
   const [errors, setErrors] = useState<ValidationErrors<InquiryFormValues>>({});
   const [submittedRecord, setSubmittedRecord] = useState<CustomerInquiry | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -80,6 +123,19 @@ export function OfficesAndTrustSection({
       email: prev.email || userEmail || '',
     }));
   }, [userEmail, userName]);
+
+  const showRoute = isRouteService(form.service);
+  const showBudget =
+    form.service === 'Tour Packages' ||
+    form.service === 'Flight Tickets' ||
+    form.service === 'Rail Europe' ||
+    form.service === 'General Inquiry';
+  const routeLabels = getContactRouteLabels(form.service);
+  const budgetPreview = resolveBudgetEstimate(
+    form.budget ?? '',
+    customBudget,
+    form.travelers ?? 1
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,6 +150,17 @@ export function OfficesAndTrustSection({
       return;
     }
 
+    const formattedDates = formatTravelDateRange(form.travelDate, form.endDate);
+    const routeLine =
+      showRoute && (form.origin?.trim() || form.destination?.trim())
+        ? `Route: ${form.origin?.trim() || 'TBD'} → ${form.destination?.trim() || 'TBD'}`
+        : '';
+    const budgetLine = budgetPreview.label ? `Budget: ${budgetPreview.label}` : '';
+    const combinedDetails = [routeLine, budgetLine, form.message.trim()]
+      .filter(Boolean)
+      .join(' · ')
+      .slice(0, 1000);
+
     setSubmitting(true);
     try {
       const created = await onCreateInquiry({
@@ -102,9 +169,10 @@ export function OfficesAndTrustSection({
         customerName: form.name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
-        travelDate: form.travelDate || 'Flexible',
-        travelers: form.travelers ?? 1,
-        details: form.message.trim(),
+        travelDate: formattedDates,
+        travelers: Math.max(1, form.travelers ?? 1),
+        details: combinedDetails,
+        estimatedINR: budgetPreview.estimatedINR,
       });
       if (created) {
         setSubmittedRecord(created);
@@ -303,7 +371,7 @@ export function OfficesAndTrustSection({
                       <div className="mt-4 flex flex-wrap items-center gap-4">
                         <a
                           href={`https://wa.me/${BRAND.whatsappNumber}?text=${encodeURIComponent(
-                            `Hello Dreamy Destination! Ref ${submittedRecord.id}: ${submittedRecord.serviceType} (${submittedRecord.destination}) for ${submittedRecord.travelers} traveler(s). ${submittedRecord.details}`
+                            `Hello Dreamy Destination! Ref ${submittedRecord.id}: ${submittedRecord.serviceType} (${submittedRecord.destination}, dates: ${submittedRecord.travelDate}) for ${submittedRecord.travelers} traveler(s). ${submittedRecord.details}`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -319,14 +387,18 @@ export function OfficesAndTrustSection({
                           type="button"
                           onClick={() => {
                             setSubmittedRecord(null);
+                            setCustomBudget('');
                             setForm({
                               name: '',
                               email: '',
                               phone: '',
-                              service: 'Visa Consultancy',
+                              service: 'Tour Packages',
+                              origin: '',
                               destination: '',
                               travelDate: '',
-                              travelers: 1,
+                              endDate: '',
+                              budget: '',
+                              travelers: 2,
                               message: '',
                             });
                           }}
@@ -446,41 +518,201 @@ export function OfficesAndTrustSection({
                     </div>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  {showRoute ? (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="inq-origin"
+                          className="mb-1.5 block text-xs font-medium text-[#475569]"
+                        >
+                          {routeLabels.from}
+                        </label>
+                        <LocationAutocomplete
+                          id="inq-origin"
+                          value={form.origin ?? ''}
+                          onChange={(val) => setForm((f) => ({ ...f, origin: val }))}
+                          placeholder={routeLabels.fromPh}
+                          ariaLabel={`Search ${routeLabels.from.toLowerCase()}`}
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="inq-destination"
+                          className="mb-1.5 block text-xs font-medium text-[#475569]"
+                        >
+                          {routeLabels.to}
+                        </label>
+                        <LocationAutocomplete
+                          id="inq-destination"
+                          value={form.destination ?? ''}
+                          onChange={(val) => setForm((f) => ({ ...f, destination: val }))}
+                          placeholder={routeLabels.toPh}
+                          ariaLabel={`Search ${routeLabels.to.toLowerCase()}`}
+                        />
+                      </div>
+                    </div>
+                  ) : (
                     <div>
                       <label
                         htmlFor="inq-destination"
                         className="mb-1.5 block text-xs font-medium text-[#475569]"
                       >
-                        Destination (optional)
+                        Destination (India or Abroad)
                       </label>
                       <LocationAutocomplete
                         id="inq-destination"
                         value={form.destination ?? ''}
-                        onChange={(val) =>
-                          setForm((f) => ({ ...f, destination: val }))
-                        }
+                        onChange={(val) => setForm((f) => ({ ...f, destination: val }))}
                         placeholder="DEL, PUN, Goa, Kerala, Dubai..."
                         ariaLabel="Search domestic or international destination"
                       />
                     </div>
+                  )}
 
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label
                         htmlFor="inq-date"
                         className="mb-1.5 block text-xs font-medium text-[#475569]"
                       >
-                        Preferred travel date
+                        {form.service === 'Flight Tickets' || form.service === 'Rail Europe'
+                          ? 'Departure date'
+                          : form.service === 'Transfers'
+                          ? 'Pickup date'
+                          : form.service === 'Travel Insurance'
+                          ? 'Coverage start'
+                          : 'Start date'}
                       </label>
                       <input
                         id="inq-date"
                         type="date"
                         value={form.travelDate ?? ''}
-                        onChange={(e) => setForm((f) => ({ ...f, travelDate: e.target.value }))}
-                        className="h-11 w-full rounded-md border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setForm((f) => ({
+                            ...f,
+                            travelDate: next,
+                            endDate: f.endDate && next && next > f.endDate ? next : f.endDate,
+                          }));
+                          if (errors.endDate) setErrors((err) => ({ ...err, endDate: undefined }));
+                        }}
+                        className="h-11 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
                       />
                     </div>
+                    <div>
+                      <label
+                        htmlFor="inq-end-date"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        {form.service === 'Transfers'
+                          ? 'Return date (optional)'
+                          : form.service === 'Travel Insurance'
+                          ? 'Coverage end'
+                          : 'Return / End date'}
+                      </label>
+                      <input
+                        id="inq-end-date"
+                        type="date"
+                        min={form.travelDate || undefined}
+                        value={form.endDate ?? ''}
+                        onChange={(e) => {
+                          setForm((f) => ({ ...f, endDate: e.target.value }));
+                          if (errors.endDate) setErrors((err) => ({ ...err, endDate: undefined }));
+                        }}
+                        className="h-11 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                      />
+                      {errors.endDate && (
+                        <p className="mt-1 text-xs text-[#B91C1C]" role="alert">
+                          {errors.endDate}
+                        </p>
+                      )}
+                    </div>
                   </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className={!showBudget ? 'sm:col-span-2' : ''}>
+                      <label
+                        htmlFor="inq-travelers"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        Travelers
+                      </label>
+                      <input
+                        id="inq-travelers"
+                        type="number"
+                        min={1}
+                        max={50}
+                        value={form.travelers ?? 1}
+                        onChange={(e) =>
+                          setForm((f) => ({
+                            ...f,
+                            travelers: Math.max(1, Number(e.target.value) || 1),
+                          }))
+                        }
+                        className="h-11 w-full rounded-md border border-[#CBD5E1] bg-white px-3.5 font-mono text-sm tabular-nums text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                      />
+                    </div>
+                    {showBudget && (
+                      <div>
+                        <label
+                          htmlFor="inq-budget"
+                          className="mb-1.5 block text-xs font-medium text-[#475569]"
+                        >
+                          Estimated budget (per person)
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="inq-budget"
+                            value={form.budget ?? ''}
+                            onChange={(e) => {
+                              const next = e.target.value;
+                              setForm((f) => ({ ...f, budget: next }));
+                              if (next !== 'custom') setCustomBudget('');
+                            }}
+                            className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                          >
+                            {BUDGET_PRESETS.map((preset) => (
+                              <option key={preset.value || 'flex'} value={preset.value}>
+                                {preset.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown
+                            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {showBudget && form.budget === 'custom' && (
+                    <div>
+                      <label
+                        htmlFor="inq-custom-budget"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        Custom budget per person (₹)
+                      </label>
+                      <input
+                        id="inq-custom-budget"
+                        type="number"
+                        min={1000}
+                        step={500}
+                        value={customBudget}
+                        onChange={(e) => setCustomBudget(e.target.value)}
+                        className="h-11 w-full rounded-md border border-[#CBD5E1] bg-white px-3.5 font-mono text-sm tabular-nums text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                        placeholder="e.g. 35000"
+                      />
+                      {budgetPreview.estimatedINR ? (
+                        <p className="mt-1 text-xs font-medium text-[#A67B1F]">
+                          Approx. total for {Math.max(1, form.travelers ?? 1)} traveler
+                          {(form.travelers ?? 1) > 1 ? 's' : ''}:{' '}
+                          {formatINR(budgetPreview.estimatedINR)}
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
 
                   <div>
                     <label

@@ -7,9 +7,12 @@ import {
   computeChecklistProgress,
   filterCountries,
   filterPackages,
+  formatTravelDateRange,
   generateTrackingId,
   inquiriesToCsv,
+  isRouteService,
   lookupApplication,
+  resolveBudgetEstimate,
   validateBookingForm,
   validateInquiryForm,
 } from './bookingLogic';
@@ -105,6 +108,61 @@ test('validateBookingForm and validateInquiryForm enforce required fields', () =
   assert.ok(inqErrs.email);
   assert.ok(inqErrs.phone);
   assert.ok(inqErrs.message);
+});
+
+test('validateBookingForm and validateInquiryForm reject return/end date before start date', () => {
+  const visaErrs = validateBookingForm(
+    {
+      travelerName: 'Rohan Malhotra',
+      email: 'rohan@example.com',
+      phone: '+91 93150 93163',
+      passportNumber: 'Z1234567',
+      travelDate: '2027-02-10',
+      returnDate: '2027-02-05',
+      notes: '',
+    },
+    '2026-12-21'
+  );
+  assert.ok(visaErrs.returnDate);
+
+  const inqErrs = validateInquiryForm({
+    name: 'Rohan Malhotra',
+    email: 'rohan@example.com',
+    phone: '+91 93150 93163',
+    service: 'Tour Packages',
+    travelDate: '2027-02-10',
+    endDate: '2027-02-05',
+    message: 'Custom Goa trip for 4 adults with breakfast.',
+  });
+  assert.ok(inqErrs.endDate);
+});
+
+test('isRouteService, formatTravelDateRange, and resolveBudgetEstimate behave safely', () => {
+  assert.equal(isRouteService('Tour Packages'), true);
+  assert.equal(isRouteService('Flight Tickets'), true);
+  assert.equal(isRouteService('Rail Europe'), true);
+  assert.equal(isRouteService('Transfers'), true);
+  assert.equal(isRouteService('Visa Consultancy'), false);
+  assert.equal(isRouteService('Travel Insurance'), false);
+
+  assert.equal(formatTravelDateRange('2026-12-31', '2027-01-06'), '2026-12-31 → 2027-01-06');
+  assert.equal(formatTravelDateRange('2026-12-31', ''), '2026-12-31');
+  assert.equal(formatTravelDateRange('', '2027-01-06'), 'Return: 2027-01-06');
+  assert.equal(formatTravelDateRange('', ''), 'Flexible');
+  assert.ok(formatTravelDateRange('2026-12-31', '2027-01-06').length <= 40);
+
+  const preset = resolveBudgetEstimate('₹30,000 – ₹50,000 / person', '', 4);
+  assert.equal(preset.label, '₹30,000 – ₹50,000 / person');
+  assert.equal(preset.estimatedINR, 160000);
+
+  const custom = resolveBudgetEstimate('custom', '25000', 2);
+  assert.equal(custom.estimatedINR, 50000);
+  assert.ok(custom.label.includes('25,000'));
+  assert.ok(custom.label.includes('50,000'));
+
+  const flex = resolveBudgetEstimate('', '', 2);
+  assert.equal(flex.label, '');
+  assert.equal(flex.estimatedINR, undefined);
 });
 
 test('generateTrackingId avoids collisions and supports DD and INQ prefixes', () => {

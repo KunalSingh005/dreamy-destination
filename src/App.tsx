@@ -12,7 +12,7 @@ import {
   VisaBooking,
 } from './data/visaData';
 import { PACKAGE_DETAILS } from './data/packageDetails';
-import { generateTrackingId } from './utils/bookingLogic';
+import { generateTrackingId, TripPrefill } from './utils/bookingLogic';
 import { loadChecklistState, saveChecklistState } from './utils/storage';
 import { useAuth } from './context/AuthContext';
 import {
@@ -76,6 +76,7 @@ export default function App() {
   const [modalService, setModalService] = useState<ServiceType>('Visa Consultancy');
   const [modalCountryId, setModalCountryId] = useState<string>('dubai');
   const [modalDestinationLabel, setModalDestinationLabel] = useState<string | null>(null);
+  const [modalPrefill, setModalPrefill] = useState<TripPrefill | null>(null);
   const [modalPackage, setModalPackage] = useState<TourPackage | null>(null);
   const [detailPackage, setDetailPackage] = useState<TourPackage | null>(null);
 
@@ -240,12 +241,14 @@ export default function App() {
     (
       service: ServiceType = 'Visa Consultancy',
       destinationId: string = 'dubai',
-      customDestination?: string
+      customDestination?: string,
+      prefill?: TripPrefill
     ) => {
       setModalPackage(null);
       setModalService(service);
       setModalCountryId(destinationId);
       setModalDestinationLabel(customDestination ?? null);
+      setModalPrefill(prefill ?? null);
       setModalOpen(true);
     },
     []
@@ -254,6 +257,7 @@ export default function App() {
   const handleEnquirePackage = useCallback((pkg: TourPackage) => {
     setModalPackage(pkg);
     setModalDestinationLabel(null);
+    setModalPrefill(null);
     setModalService('Tour Packages');
     setModalOpen(true);
   }, []);
@@ -606,6 +610,7 @@ export default function App() {
           initialService={modalService}
           initialCountryId={modalCountryId}
           initialDestinationLabel={modalDestinationLabel}
+          initialPrefill={modalPrefill}
           initialPackage={modalPackage}
           existingBookingIds={allKnownBookingIds}
           onClose={() => setModalOpen(false)}

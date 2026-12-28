@@ -37,6 +37,7 @@ export interface BookingFormValues {
   phone: string;
   passportNumber: string;
   travelDate: string;
+  returnDate?: string;
   notes: string;
 }
 
@@ -45,10 +46,85 @@ export interface InquiryFormValues {
   email: string;
   phone: string;
   service: string;
+  origin?: string;
   destination?: string;
   travelDate?: string;
+  endDate?: string;
+  budget?: string;
   travelers?: number;
   message: string;
+}
+
+export interface TripPrefill {
+  origin?: string;
+  startDate?: string;
+  endDate?: string;
+  budget?: string;
+}
+
+export interface BudgetPreset {
+  value: string;
+  label: string;
+  approxPerPersonINR?: number;
+}
+
+export const BUDGET_PRESETS: BudgetPreset[] = [
+  { value: '', label: 'Flexible / Suggest best' },
+  { value: 'Under ₹15,000 / person', label: 'Under ₹15,000 / person', approxPerPersonINR: 15000 },
+  { value: '₹15,000 – ₹30,000 / person', label: '₹15,000 – ₹30,000 / person', approxPerPersonINR: 25000 },
+  { value: '₹30,000 – ₹50,000 / person', label: '₹30,000 – ₹50,000 / person', approxPerPersonINR: 40000 },
+  { value: '₹50,000 – ₹1,00,000 / person', label: '₹50,000 – ₹1,00,000 / person', approxPerPersonINR: 75000 },
+  { value: '₹1,00,000 – ₹2,00,000 / person', label: '₹1,00,000 – ₹2,00,000 / person', approxPerPersonINR: 150000 },
+  { value: '₹2,00,000+ / person (Luxury)', label: '₹2,00,000+ / person (Luxury)', approxPerPersonINR: 200000 },
+  { value: 'custom', label: 'Custom budget (enter ₹)' },
+];
+
+export function isRouteService(service: string): boolean {
+  return (
+    service === 'Tour Packages' ||
+    service === 'Flight Tickets' ||
+    service === 'Rail Europe' ||
+    service === 'Transfers'
+  );
+}
+
+/**
+ * Formats trip start/end ISO dates within Firestore's 40-char travelDate limit.
+ */
+export function formatTravelDateRange(startDate?: string, endDate?: string): string {
+  const start = (startDate ?? '').trim();
+  const end = (endDate ?? '').trim();
+  if (start && end) return `${start} → ${end}`.slice(0, 40);
+  if (start) return start.slice(0, 40);
+  if (end) return `Return: ${end}`.slice(0, 40);
+  return 'Flexible';
+}
+
+export function resolveBudgetEstimate(
+  budgetChoice: string,
+  customBudgetRaw: string,
+  travelers: number
+): { label: string; estimatedINR?: number } {
+  const safePax = Math.max(1, Math.min(50, Math.floor(travelers || 1)));
+  if (budgetChoice === 'custom') {
+    const cleaned = Number((customBudgetRaw || '').replace(/[^\d]/g, ''));
+    if (cleaned > 0) {
+      const cappedTotal = Math.min(50000000, Math.round(cleaned * safePax));
+      return {
+        label: `${formatINR(cleaned)} / person (${formatINR(cappedTotal)} total)`,
+        estimatedINR: cappedTotal,
+      };
+    }
+    return { label: '' };
+  }
+  const preset = BUDGET_PRESETS.find((p) => p.value === budgetChoice);
+  if (!preset || !preset.value) return { label: '' };
+  return {
+    label: preset.label,
+    estimatedINR: preset.approxPerPersonINR
+      ? Math.min(50000000, preset.approxPerPersonINR * safePax)
+      : undefined,
+  };
 }
 
 export type ValidationErrors<T> = Partial<Record<keyof T, string>>;
@@ -123,6 +199,10 @@ export function validateBookingForm(
     errors.travelDate = 'Departure date cannot be in the past.';
   }
 
+  if (values.returnDate && values.travelDate && values.returnDate < values.travelDate) {
+    errors.returnDate = 'Return date cannot be before departure date.';
+  }
+
   return errors;
 }
 
@@ -141,6 +221,10 @@ export function validateInquiryForm(values: InquiryFormValues): ValidationErrors
   const cleanedPhone = values.phone.replace(/[^\d]/g, '');
   if (cleanedPhone.length < 10 || cleanedPhone.length > 15) {
     errors.phone = 'Please enter a valid 10–15 digit phone number.';
+  }
+
+  if (values.travelDate && values.endDate && values.endDate < values.travelDate) {
+    errors.endDate = 'Return date cannot be earlier than start date.';
   }
 
   if (!values.message.trim() || values.message.trim().length < 10) {

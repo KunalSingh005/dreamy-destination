@@ -22,11 +22,16 @@ import {
 } from '../data/visaData';
 import {
   BookingFormValues,
+  BUDGET_PRESETS,
   buildNewBookingRecord,
   calculateBookingQuote,
   formatINR,
+  formatTravelDateRange,
   generateTrackingId,
   InquiryFormValues,
+  isRouteService,
+  resolveBudgetEstimate,
+  TripPrefill,
   validateBookingForm,
   validateInquiryForm,
   ValidationErrors,
@@ -42,6 +47,7 @@ export interface InquiryModalProps {
   initialCountryId: string;
   initialDestinationLabel?: string | null;
   initialPackage: TourPackage | null;
+  initialPrefill?: TripPrefill | null;
   existingBookingIds: string[];
   onClose: () => void;
   onRequestSignIn: (reason: string) => void;
@@ -80,6 +86,7 @@ export function InquiryModal({
   initialCountryId,
   initialDestinationLabel,
   initialPackage,
+  initialPrefill,
   existingBookingIds,
   onClose,
   onRequestSignIn,
@@ -103,6 +110,7 @@ export function InquiryModal({
     phone: '',
     passportNumber: '',
     travelDate: '',
+    returnDate: '',
     notes: '',
   });
   const [visaErrors, setVisaErrors] = useState<ValidationErrors<BookingFormValues>>({});
@@ -113,11 +121,16 @@ export function InquiryModal({
   const [inqDestination, setInqDestination] = useState('');
   const [inqTripMeta, setInqTripMeta] = useState('');
   const [inqDate, setInqDate] = useState('');
+  const [inqEndDate, setInqEndDate] = useState('');
+  const [inqBudget, setInqBudget] = useState('');
+  const [inqCustomBudget, setInqCustomBudget] = useState('');
   const [inqTravelers, setInqTravelers] = useState(2);
   const [inqName, setInqName] = useState('');
   const [inqEmail, setInqEmail] = useState('');
   const [inqPhone, setInqPhone] = useState('');
   const [inqNotes, setInqNotes] = useState('');
+  const [packageAutoMeta, setPackageAutoMeta] = useState('');
+  const [packageAutoNotes, setPackageAutoNotes] = useState('');
   const [inqErrors, setInqErrors] = useState<ValidationErrors<InquiryFormValues>>({});
   const [confirmedInquiry, setConfirmedInquiry] = useState<CustomerInquiry | null>(null);
 
@@ -139,21 +152,35 @@ export function InquiryModal({
     setSpeed('standard');
     setDoorstepPickup(false);
 
+    setInqDate(initialPrefill?.startDate ?? '');
+    setInqEndDate(initialPrefill?.endDate ?? '');
+    setInqBudget(initialPrefill?.budget ?? '');
+    setInqCustomBudget('');
+    setVisaForm((prev) => ({
+      ...prev,
+      travelDate: initialPrefill?.startDate ?? prev.travelDate,
+      returnDate: initialPrefill?.endDate ?? '',
+    }));
+
     if (initialPackage) {
+      const autoMeta = `${initialPackage.title} (${initialPackage.duration})`;
+      const autoNotes = `Interested in "${initialPackage.title}" starting at ${formatINR(
+        initialPackage.priceINR
+      )} per person.`;
       setServiceType('Tour Packages');
-      setInqOrigin('');
+      setInqOrigin(initialPrefill?.origin ?? '');
       setInqDestination(initialPackage.destination);
-      setInqTripMeta(`${initialPackage.title} (${initialPackage.duration})`);
-      setInqNotes(
-        `Interested in "${initialPackage.title}" starting at ${formatINR(
-          initialPackage.priceINR
-        )} per person.`
-      );
+      setInqTripMeta(autoMeta);
+      setInqNotes(autoNotes);
+      setPackageAutoMeta(autoMeta);
+      setPackageAutoNotes(autoNotes);
     } else {
-      setInqOrigin(initialService === 'Flight Tickets' || initialService === 'Transfers' ? 'New Delhi (DEL)' : '');
+      setInqOrigin(initialPrefill?.origin ?? '');
       setInqDestination(initialDestinationLabel?.trim() || matchedCountry.name);
       setInqTripMeta('');
       setInqNotes('');
+      setPackageAutoMeta('');
+      setPackageAutoNotes('');
     }
     if (userName) {
       setInqName((prev) => prev || userName);
@@ -163,7 +190,7 @@ export function InquiryModal({
       setInqEmail((prev) => prev || userEmail);
       setVisaForm((prev) => ({ ...prev, email: prev.email || userEmail }));
     }
-  }, [open, initialService, initialCountryId, initialDestinationLabel, initialPackage, userEmail, userName]);
+  }, [open, initialService, initialCountryId, initialDestinationLabel, initialPackage, initialPrefill, userEmail, userName]);
 
   // Lock background scroll & Escape close
   useEffect(() => {
@@ -240,6 +267,12 @@ export function InquiryModal({
       return;
     }
     const trackingId = generateTrackingId(existingBookingIds, 'DD');
+    const visaNotesWithReturn = [
+      visaForm.returnDate ? `Return date: ${visaForm.returnDate}` : '',
+      visaForm.notes.trim(),
+    ]
+      .filter(Boolean)
+      .join(' · ');
     const booking = buildNewBookingRecord({
       trackingId,
       country: selectedCountry,
@@ -247,7 +280,7 @@ export function InquiryModal({
       speed,
       travelers,
       doorstepPickup,
-      form: visaForm,
+      form: { ...visaForm, notes: visaNotesWithReturn },
     });
     setSubmitting(true);
     try {
@@ -258,23 +291,38 @@ export function InquiryModal({
     }
   };
 
+  const budgetEstimate = useMemo(
+    () => resolveBudgetEstimate(inqBudget, inqCustomBudget, inqTravelers),
+    [inqBudget, inqCustomBudget, inqTravelers]
+  );
+
   const handleServiceInquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const showOrigin = serviceType === 'Flight Tickets' || serviceType === 'Transfers';
+    const showOrigin = isRouteService(serviceType);
     const routePrefix =
-      showOrigin && inqOrigin.trim() && inqDestination.trim()
-        ? `${inqOrigin.trim()} → ${inqDestination.trim()}`
+      showOrigin && (inqOrigin.trim() || inqDestination.trim())
+        ? `Route: ${inqOrigin.trim() || 'TBD'} → ${inqDestination.trim() || 'TBD'}`
         : '';
-    const messageCombined = [routePrefix, inqTripMeta.trim(), inqNotes.trim()]
+    const budgetPrefix = budgetEstimate.label ? `Budget: ${budgetEstimate.label}` : '';
+    const messageCombined = [
+      routePrefix,
+      budgetPrefix,
+      inqTripMeta.trim(),
+      inqNotes.trim(),
+    ]
       .filter(Boolean)
-      .join(' — ');
+      .join(' · ')
+      .slice(0, 1000);
     const validation = validateInquiryForm({
       name: inqName,
       email: inqEmail,
       phone: inqPhone,
       service: serviceType,
+      origin: inqOrigin,
       destination: inqDestination,
       travelDate: inqDate,
+      endDate: inqEndDate,
+      budget: inqBudget,
       travelers: inqTravelers,
       message: messageCombined,
     });
@@ -288,10 +336,12 @@ export function InquiryModal({
       return;
     }
 
-    const estimatedINR =
+    const packageEstimate =
       initialPackage && serviceType === 'Tour Packages'
-        ? initialPackage.priceINR * Math.max(1, inqTravelers)
+        ? Math.min(50000000, initialPackage.priceINR * Math.max(1, inqTravelers))
         : undefined;
+    const estimatedINR = budgetEstimate.estimatedINR ?? packageEstimate;
+    const formattedDateRange = formatTravelDateRange(inqDate, inqEndDate);
 
     setSubmitting(true);
     try {
@@ -301,7 +351,7 @@ export function InquiryModal({
         customerName: inqName.trim(),
         email: inqEmail.trim(),
         phone: inqPhone.trim(),
-        travelDate: inqDate || 'Flexible',
+        travelDate: formattedDateRange,
         travelers: Math.max(1, inqTravelers),
         details: messageCombined,
         estimatedINR,
@@ -418,6 +468,17 @@ export function InquiryModal({
                           setServiceType(svc);
                           setVisaErrors({});
                           setInqErrors({});
+                          if (svc !== 'Tour Packages') {
+                            if (packageAutoMeta && inqTripMeta === packageAutoMeta) {
+                              setInqTripMeta('');
+                            }
+                            if (packageAutoNotes && inqNotes === packageAutoNotes) {
+                              setInqNotes('');
+                            }
+                          } else if (initialPackage && !inqTripMeta) {
+                            setInqTripMeta(packageAutoMeta);
+                            if (!inqNotes) setInqNotes(packageAutoNotes);
+                          }
                         }}
                         className={`min-h-[34px] rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                           active
@@ -517,17 +578,17 @@ export function InquiryModal({
                         </p>
                       </div>
                     </div>
-                    {confirmedInquiry.estimatedINR && (
-                      <div className="mt-5 flex items-center justify-between border-t border-[#E2E7EF] pt-4 text-xs">
-                        <span className="text-[#475569]">
-                          Indicative total ({confirmedInquiry.travelers} traveler
-                          {confirmedInquiry.travelers > 1 ? 's' : ''})
-                        </span>
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E7EF] pt-4 text-xs">
+                      <span className="text-[#475569]">
+                        Dates: <strong className="font-medium text-[#0B192C]">{confirmedInquiry.travelDate}</strong> ·{' '}
+                        {confirmedInquiry.travelers} traveler{confirmedInquiry.travelers > 1 ? 's' : ''}
+                      </span>
+                      {confirmedInquiry.estimatedINR ? (
                         <span className="font-mono text-sm font-semibold tabular-nums text-[#0B192C]">
-                          {formatINR(confirmedInquiry.estimatedINR)}
+                          Est. {formatINR(confirmedInquiry.estimatedINR)}
                         </span>
-                      </div>
-                    )}
+                      ) : null}
+                    </div>
                   </div>
 
                   <div className="flex flex-col gap-3 sm:flex-row">
@@ -827,53 +888,84 @@ export function InquiryModal({
                         </div>
                       </div>
 
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div>
-                          <label
-                            htmlFor="visa-passport"
-                            className="mb-1.5 block text-xs font-medium text-[#475569]"
-                          >
-                            Passport number
-                          </label>
-                          <input
-                            id="visa-passport"
-                            type="text"
-                            value={visaForm.passportNumber}
-                            onChange={(e) => {
-                              setVisaForm((f) => ({ ...f, passportNumber: e.target.value }));
-                              if (visaErrors.passportNumber)
-                                setVisaErrors((err) => ({ ...err, passportNumber: undefined }));
-                            }}
-                            className="h-11 w-full rounded-md border border-[#CBD5E1] px-3.5 font-mono text-sm uppercase text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
-                            placeholder="Z1234567"
-                          />
-                          {visaErrors.passportNumber && (
-                            <p className="mt-1 text-xs text-[#B91C1C]" role="alert">
-                              {visaErrors.passportNumber}
-                            </p>
-                          )}
-                        </div>
+                      <div>
+                        <label
+                          htmlFor="visa-passport"
+                          className="mb-1.5 block text-xs font-medium text-[#475569]"
+                        >
+                          Passport number
+                        </label>
+                        <input
+                          id="visa-passport"
+                          type="text"
+                          value={visaForm.passportNumber}
+                          onChange={(e) => {
+                            setVisaForm((f) => ({ ...f, passportNumber: e.target.value }));
+                            if (visaErrors.passportNumber)
+                              setVisaErrors((err) => ({ ...err, passportNumber: undefined }));
+                          }}
+                          className="h-11 w-full rounded-md border border-[#CBD5E1] px-3.5 font-mono text-sm uppercase text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                          placeholder="Z1234567"
+                        />
+                        {visaErrors.passportNumber && (
+                          <p className="mt-1 text-xs text-[#B91C1C]" role="alert">
+                            {visaErrors.passportNumber}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
                         <div>
                           <label
                             htmlFor="visa-date"
                             className="mb-1.5 block text-xs font-medium text-[#475569]"
                           >
-                            Intended departure date
+                            Departure date
                           </label>
                           <input
                             id="visa-date"
                             type="date"
                             value={visaForm.travelDate}
                             onChange={(e) => {
-                              setVisaForm((f) => ({ ...f, travelDate: e.target.value }));
+                              const next = e.target.value;
+                              setVisaForm((f) => ({
+                                ...f,
+                                travelDate: next,
+                                returnDate: f.returnDate && next && next > f.returnDate ? next : f.returnDate,
+                              }));
                               if (visaErrors.travelDate)
                                 setVisaErrors((err) => ({ ...err, travelDate: undefined }));
                             }}
-                            className="h-11 w-full rounded-md border border-[#CBD5E1] px-3.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                            className="h-11 w-full rounded-md border border-[#CBD5E1] px-3 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
                           />
                           {visaErrors.travelDate && (
                             <p className="mt-1 text-xs text-[#B91C1C]" role="alert">
                               {visaErrors.travelDate}
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="visa-return-date"
+                            className="mb-1.5 block text-xs font-medium text-[#475569]"
+                          >
+                            Return date (optional)
+                          </label>
+                          <input
+                            id="visa-return-date"
+                            type="date"
+                            min={visaForm.travelDate || undefined}
+                            value={visaForm.returnDate ?? ''}
+                            onChange={(e) => {
+                              setVisaForm((f) => ({ ...f, returnDate: e.target.value }));
+                              if (visaErrors.returnDate)
+                                setVisaErrors((err) => ({ ...err, returnDate: undefined }));
+                            }}
+                            className="h-11 w-full rounded-md border border-[#CBD5E1] px-3 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                          />
+                          {visaErrors.returnDate && (
+                            <p className="mt-1 text-xs text-[#B91C1C]" role="alert">
+                              {visaErrors.returnDate}
                             </p>
                           )}
                         </div>
@@ -982,78 +1074,160 @@ export function InquiryModal({
                     </div>
                   )}
 
-                  {(serviceType === 'Flight Tickets' || serviceType === 'Transfers') && (
-                    <div>
-                      <label
-                        htmlFor="modal-origin"
-                        className="mb-1.5 block text-xs font-medium text-[#475569]"
-                      >
-                        {serviceType === 'Flight Tickets' ? 'From (City / Airport)' : 'Pickup City / Area'}
-                      </label>
-                      <LocationAutocomplete
-                        id="modal-origin"
-                        value={inqOrigin}
-                        onChange={setInqOrigin}
-                        placeholder="DEL, BOM, Sawda Colony, Gurugram..."
-                        ariaLabel="Search origin city, area or airport"
-                      />
+                  {isRouteService(serviceType) ? (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="modal-origin"
+                          className="mb-1.5 block text-xs font-medium text-[#475569]"
+                        >
+                          {serviceType === 'Flight Tickets'
+                            ? 'From (City / Airport)'
+                            : serviceType === 'Rail Europe'
+                            ? 'From (Station / City)'
+                            : serviceType === 'Transfers'
+                            ? 'Pickup Location (City / Area)'
+                            : 'Leaving From (City / Airport)'}
+                        </label>
+                        <LocationAutocomplete
+                          id="modal-origin"
+                          value={inqOrigin}
+                          onChange={setInqOrigin}
+                          placeholder={
+                            serviceType === 'Rail Europe'
+                              ? 'Paris, London, Zurich...'
+                              : serviceType === 'Transfers'
+                              ? 'IGI Airport T3, Sawda Colony...'
+                              : 'DEL, BOM, Punjab, Gurugram...'
+                          }
+                          ariaLabel="Search origin city, area or airport"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="modal-dest"
+                          className="mb-1.5 block text-xs font-medium text-[#475569]"
+                        >
+                          {serviceType === 'Flight Tickets'
+                            ? 'To (City / Airport)'
+                            : serviceType === 'Rail Europe'
+                            ? 'To (Station / City)'
+                            : serviceType === 'Transfers'
+                            ? 'Drop Location (City / Area)'
+                            : 'Going To (Destination)'}
+                        </label>
+                        <LocationAutocomplete
+                          id="modal-dest"
+                          value={inqDestination}
+                          onChange={setInqDestination}
+                          placeholder={
+                            serviceType === 'Rail Europe'
+                              ? 'Zurich, Milan, Interlaken...'
+                              : serviceType === 'Transfers'
+                              ? 'South Delhi, Noida, Gurugram...'
+                              : 'DEL, PUN, Goa, Kerala, Dubai...'
+                          }
+                          ariaLabel="Search domestic or international destination"
+                        />
+                      </div>
                     </div>
-                  )}
-
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  ) : (
                     <div>
                       <label
                         htmlFor="modal-dest"
                         className="mb-1.5 block text-xs font-medium text-[#475569]"
                       >
-                        {serviceType === 'Flight Tickets'
-                          ? 'To (City / Airport)'
-                          : serviceType === 'Transfers'
-                          ? 'Drop City / Area'
-                          : 'Destination (India or Abroad)'}
+                        Destination (India or Abroad)
                       </label>
                       <LocationAutocomplete
                         id="modal-dest"
                         value={inqDestination}
                         onChange={setInqDestination}
-                        placeholder="DEL, PUN, Goa, Kerala, Dubai..."
+                        placeholder="Europe, Dubai, USA, UK, Singapore..."
                         ariaLabel="Search domestic or international destination"
                       />
                     </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label
                         htmlFor="modal-date"
                         className="mb-1.5 block text-xs font-medium text-[#475569]"
                       >
-                        Preferred travel date
+                        {serviceType === 'Flight Tickets' || serviceType === 'Rail Europe'
+                          ? 'Departure Date'
+                          : serviceType === 'Transfers'
+                          ? 'Pickup Date'
+                          : serviceType === 'Travel Insurance'
+                          ? 'Coverage Start'
+                          : 'Trip Start Date'}
                       </label>
                       <input
                         id="modal-date"
                         type="date"
                         value={inqDate}
-                        onChange={(e) => setInqDate(e.target.value)}
-                        className="h-11 w-full rounded-md border border-[#CBD5E1] px-3.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setInqDate(next);
+                          if (inqEndDate && next && next > inqEndDate) {
+                            setInqEndDate(next);
+                          }
+                          if (inqErrors.endDate)
+                            setInqErrors((err) => ({ ...err, endDate: undefined }));
+                        }}
+                        className="h-11 w-full rounded-md border border-[#CBD5E1] px-3 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
                       />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="modal-end-date"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        {serviceType === 'Transfers'
+                          ? 'Return Date (optional)'
+                          : serviceType === 'Travel Insurance'
+                          ? 'Coverage End'
+                          : 'Return / End Date'}
+                      </label>
+                      <input
+                        id="modal-end-date"
+                        type="date"
+                        min={inqDate || undefined}
+                        value={inqEndDate}
+                        onChange={(e) => {
+                          setInqEndDate(e.target.value);
+                          if (inqErrors.endDate)
+                            setInqErrors((err) => ({ ...err, endDate: undefined }));
+                        }}
+                        className="h-11 w-full rounded-md border border-[#CBD5E1] px-3 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                      />
+                      {inqErrors.endDate && (
+                        <p className="mt-1 text-xs text-[#B91C1C]" role="alert">
+                          {inqErrors.endDate}
+                        </p>
+                      )}
                     </div>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="sm:col-span-2">
-                      <label
-                        htmlFor="modal-meta"
-                        className="mb-1.5 block text-xs font-medium text-[#475569]"
-                      >
-                        {metaField.label}
-                      </label>
-                      <input
-                        id="modal-meta"
-                        type="text"
-                        value={inqTripMeta}
-                        onChange={(e) => setInqTripMeta(e.target.value)}
-                        className="h-11 w-full rounded-md border border-[#CBD5E1] px-3.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
-                        placeholder={metaField.placeholder}
-                      />
-                    </div>
+                  <div>
+                    <label
+                      htmlFor="modal-meta"
+                      className="mb-1.5 block text-xs font-medium text-[#475569]"
+                    >
+                      {metaField.label}
+                    </label>
+                    <input
+                      id="modal-meta"
+                      type="text"
+                      value={inqTripMeta}
+                      onChange={(e) => setInqTripMeta(e.target.value)}
+                      className="h-11 w-full rounded-md border border-[#CBD5E1] px-3.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                      placeholder={metaField.placeholder}
+                    />
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label
                         htmlFor="modal-pax"
@@ -1071,7 +1245,63 @@ export function InquiryModal({
                         className="h-11 w-full rounded-md border border-[#CBD5E1] px-3.5 font-mono text-sm tabular-nums text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
                       />
                     </div>
+                    <div>
+                      <label
+                        htmlFor="modal-budget"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        Estimated Budget (per person)
+                      </label>
+                      <div className="relative">
+                        <select
+                          id="modal-budget"
+                          value={inqBudget}
+                          onChange={(e) => {
+                            setInqBudget(e.target.value);
+                            if (e.target.value !== 'custom') setInqCustomBudget('');
+                          }}
+                          className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                        >
+                          {BUDGET_PRESETS.map((preset) => (
+                            <option key={preset.value || 'flex'} value={preset.value}>
+                              {preset.label}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </div>
                   </div>
+
+                  {inqBudget === 'custom' && (
+                    <div>
+                      <label
+                        htmlFor="modal-custom-budget"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        Custom Budget per Person (₹)
+                      </label>
+                      <input
+                        id="modal-custom-budget"
+                        type="number"
+                        min={1000}
+                        step={500}
+                        value={inqCustomBudget}
+                        onChange={(e) => setInqCustomBudget(e.target.value)}
+                        className="h-11 w-full rounded-md border border-[#CBD5E1] px-3.5 font-mono text-sm tabular-nums text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                        placeholder="e.g. 45000"
+                      />
+                      {budgetEstimate.estimatedINR ? (
+                        <p className="mt-1 text-xs font-medium text-[#A67B1F]">
+                          Approx. total for {Math.max(1, inqTravelers)} traveler
+                          {inqTravelers > 1 ? 's' : ''}: {formatINR(budgetEstimate.estimatedINR)}
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>

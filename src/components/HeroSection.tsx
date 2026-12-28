@@ -3,12 +3,23 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, ChevronDown, MessageCircle } from 'lucide-react';
 import { BRAND, HERO_IMAGE, ServiceType } from '../data/visaData';
 import { TravelLocation } from '../data/locations';
+import {
+  BUDGET_PRESETS,
+  formatTravelDateRange,
+  isRouteService,
+  TripPrefill,
+} from '../utils/bookingLogic';
 import { findLocationByLabelOrId } from '../utils/locationSearch';
 import { LocationAutocomplete } from './LocationAutocomplete';
 import { SafeImage } from './SafeImage';
 
 interface HeroSectionProps {
-  onStartInquiry: (service: ServiceType, destinationId: string, customDestination?: string) => void;
+  onStartInquiry: (
+    service: ServiceType,
+    destinationId: string,
+    customDestination?: string,
+    prefill?: TripPrefill
+  ) => void;
 }
 
 const SMOOTH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -22,9 +33,46 @@ const HERO_SERVICES: ServiceType[] = [
   'Travel Insurance',
 ];
 
+function getHeroRouteLabels(service: ServiceType): { from: string; to: string; fromPh: string; toPh: string } {
+  switch (service) {
+    case 'Flight Tickets':
+      return {
+        from: 'From (City / Airport)',
+        to: 'To (City / Airport)',
+        fromPh: 'DEL, BOM, BLR...',
+        toPh: 'DXB, GOI, LHR...',
+      };
+    case 'Rail Europe':
+      return {
+        from: 'From (Station / City)',
+        to: 'To (Station / City)',
+        fromPh: 'Paris, London...',
+        toPh: 'Zurich, Milan...',
+      };
+    case 'Transfers':
+      return {
+        from: 'Pickup Location',
+        to: 'Drop Location',
+        fromPh: 'IGI Airport, Delhi...',
+        toPh: 'Sawda Colony, Noida...',
+      };
+    default:
+      return {
+        from: 'Leaving From',
+        to: 'Going To',
+        fromPh: 'DEL, Mumbai, Punjab...',
+        toPh: 'Goa, Kashmir, Dubai...',
+      };
+  }
+}
+
 export function HeroSection({ onStartInquiry }: HeroSectionProps) {
   const [selectedService, setSelectedService] = useState<ServiceType>('Tour Packages');
+  const [originInput, setOriginInput] = useState<string>('');
   const [destInput, setDestInput] = useState<string>('Dubai, UAE');
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
+  const [budget, setBudget] = useState<string>('');
   const [selectedLocation, setSelectedLocation] = useState<TravelLocation | null>(
     () => findLocationByLabelOrId('dubai') ?? null
   );
@@ -34,6 +82,13 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
     offset: ['start start', 'end start'],
   });
   const imageY = useTransform(scrollYProgress, [0, 1], ['0%', '9%']);
+
+  const showRoute = isRouteService(selectedService);
+  const showBudget =
+    selectedService === 'Tour Packages' ||
+    selectedService === 'Flight Tickets' ||
+    selectedService === 'Rail Europe';
+  const routeLabels = getHeroRouteLabels(selectedService);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,8 +102,26 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
       selectedService === 'Visa Consultancy' && isDomestic && !matched?.countryVisaId
         ? 'Tour Packages'
         : selectedService;
-    onStartInquiry(effectiveService, destId, trimmed || matched?.label);
+    onStartInquiry(effectiveService, destId, trimmed || matched?.label, {
+      origin: originInput.trim() || undefined,
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+      budget: budget || undefined,
+    });
   };
+
+  const whatsappText = [
+    `Hello Dreamy Destination! I am interested in ${selectedService}`,
+    showRoute && originInput.trim()
+      ? `from ${originInput.trim()} to ${destInput.trim() || 'TBD'}`
+      : destInput.trim()
+      ? `for ${destInput.trim()}`
+      : '',
+    startDate || endDate ? `(Dates: ${formatTravelDateRange(startDate, endDate)})` : '',
+    budget && budget !== 'custom' ? `(Budget: ${budget})` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <section
@@ -107,56 +180,169 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 h-[2px] rounded-t-lg bg-gradient-to-r from-[#C89B3C] via-[#E5C158] to-transparent"
               />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="hero-service"
-                    className="mb-1.5 block text-xs font-medium text-[#475569]"
-                  >
-                    What do you need?
-                  </label>
-                  <div className="relative">
-                    <select
-                      id="hero-service"
-                      value={selectedService}
-                      onChange={(e) => setSelectedService(e.target.value as ServiceType)}
-                      className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm font-medium text-[#0B192C] transition-colors hover:border-[#C89B3C] focus:border-[#0B192C] focus:outline-none"
+              <div className="space-y-3.5">
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div className={!showBudget && showRoute ? 'sm:col-span-2' : ''}>
+                    <label
+                      htmlFor="hero-service"
+                      className="mb-1.5 block text-xs font-medium text-[#475569]"
                     >
-                      {HERO_SERVICES.map((svc) => (
-                        <option key={svc} value={svc}>
-                          {svc}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
-                      aria-hidden="true"
-                    />
+                      What do you need?
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="hero-service"
+                        value={selectedService}
+                        onChange={(e) => setSelectedService(e.target.value as ServiceType)}
+                        className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm font-medium text-[#0B192C] transition-colors hover:border-[#C89B3C] focus:border-[#0B192C] focus:outline-none"
+                      >
+                        {HERO_SERVICES.map((svc) => (
+                          <option key={svc} value={svc}>
+                            {svc}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+                        aria-hidden="true"
+                      />
+                    </div>
                   </div>
+
+                  {showBudget ? (
+                    <div>
+                      <label
+                        htmlFor="hero-budget"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        Budget / person
+                      </label>
+                      <div className="relative">
+                        <select
+                          id="hero-budget"
+                          value={budget}
+                          onChange={(e) => setBudget(e.target.value)}
+                          className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm font-medium text-[#0B192C] transition-colors hover:border-[#C89B3C] focus:border-[#0B192C] focus:outline-none"
+                        >
+                          {BUDGET_PRESETS.map((preset) => (
+                            <option key={preset.value || 'flex'} value={preset.value}>
+                              {preset.label}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </div>
+                  ) : !showRoute ? (
+                    <div>
+                      <label
+                        htmlFor="hero-dest"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        Destination (India or Abroad)
+                      </label>
+                      <LocationAutocomplete
+                        id="hero-dest"
+                        value={destInput}
+                        onChange={(nextVal) => {
+                          setDestInput(nextVal);
+                          setSelectedLocation(null);
+                        }}
+                        onSelect={(loc) => {
+                          setSelectedLocation(loc);
+                          setDestInput(loc.label);
+                        }}
+                        placeholder="DEL, PUN, Goa, Dubai..."
+                        ariaLabel="Search domestic or international destination"
+                        visaOnly={selectedService === 'Visa Consultancy'}
+                      />
+                    </div>
+                  ) : null}
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="hero-dest"
-                    className="mb-1.5 block text-xs font-medium text-[#475569]"
-                  >
-                    Destination (India or Abroad)
-                  </label>
-                  <LocationAutocomplete
-                    id="hero-dest"
-                    value={destInput}
-                    onChange={(nextVal) => {
-                      setDestInput(nextVal);
-                      setSelectedLocation(null);
-                    }}
-                    onSelect={(loc) => {
-                      setSelectedLocation(loc);
-                      setDestInput(loc.label);
-                    }}
-                    placeholder="DEL, PUN, Goa, Dubai..."
-                    ariaLabel="Search domestic or international destination"
-                    visaOnly={selectedService === 'Visa Consultancy'}
-                  />
+                {showRoute && (
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="hero-origin"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        {routeLabels.from}
+                      </label>
+                      <LocationAutocomplete
+                        id="hero-origin"
+                        value={originInput}
+                        onChange={setOriginInput}
+                        placeholder={routeLabels.fromPh}
+                        ariaLabel={`Search ${routeLabels.from.toLowerCase()}`}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="hero-dest"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        {routeLabels.to}
+                      </label>
+                      <LocationAutocomplete
+                        id="hero-dest"
+                        value={destInput}
+                        onChange={(nextVal) => {
+                          setDestInput(nextVal);
+                          setSelectedLocation(null);
+                        }}
+                        onSelect={(loc) => {
+                          setSelectedLocation(loc);
+                          setDestInput(loc.label);
+                        }}
+                        placeholder={routeLabels.toPh}
+                        ariaLabel={`Search ${routeLabels.to.toLowerCase()}`}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-3.5">
+                  <div>
+                    <label
+                      htmlFor="hero-start-date"
+                      className="mb-1.5 block text-xs font-medium text-[#475569]"
+                    >
+                      Start Date
+                    </label>
+                    <input
+                      id="hero-start-date"
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setStartDate(next);
+                        if (endDate && next && next > endDate) {
+                          setEndDate(next);
+                        }
+                      }}
+                      className="h-11 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#0B192C] transition-colors hover:border-[#C89B3C] focus:border-[#0B192C] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="hero-end-date"
+                      className="mb-1.5 block text-xs font-medium text-[#475569]"
+                    >
+                      Return Date
+                    </label>
+                    <input
+                      id="hero-end-date"
+                      type="date"
+                      min={startDate || undefined}
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="h-11 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#0B192C] transition-colors hover:border-[#C89B3C] focus:border-[#0B192C] focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -174,9 +360,7 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
 
                 <a
                   href={`https://wa.me/${BRAND.whatsappNumber}?text=${encodeURIComponent(
-                    `Hello Dreamy Destination! I am interested in ${selectedService}${
-                      destInput.trim() ? ` for ${destInput.trim()}` : ''
-                    }.`
+                    `${whatsappText}.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
