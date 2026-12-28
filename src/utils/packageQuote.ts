@@ -30,29 +30,67 @@ export function normalizePackageDisplay(
   };
 }
 
+export interface PackagePricingDisplay {
+  currency: 'AED' | 'INR';
+  perPersonLabel: string;
+  totalLabel: string;
+  groupTotalText: string;
+  isAed: boolean;
+}
+
+export function getPackagePricingDisplay(
+  pkg: TourPackage,
+  detail: PackageDetailInfo
+): PackagePricingDisplay {
+  if (detail.pricePerPersonAED && detail.totalGroupAED) {
+    return {
+      currency: 'AED',
+      perPersonLabel: `AED ${detail.pricePerPersonAED.toLocaleString('en-IN')}`,
+      totalLabel: `AED ${detail.totalGroupAED.toLocaleString('en-IN')}`,
+      groupTotalText: `Total for ${detail.paxCount} Adults: AED ${detail.totalGroupAED.toLocaleString('en-IN')} (excl. GST)`,
+      isAed: true,
+    };
+  }
+
+  const perPerson = detail.pricePerPersonINR ?? pkg.priceINR;
+  const totalGroup = detail.totalGroupINR ?? perPerson * Math.max(1, detail.paxCount || 1);
+  return {
+    currency: 'INR',
+    perPersonLabel: `₹${perPerson.toLocaleString('en-IN')}`,
+    totalLabel: `₹${totalGroup.toLocaleString('en-IN')}`,
+    groupTotalText: `Total for ${detail.paxCount} Adults: ₹${totalGroup.toLocaleString('en-IN')} (excl. GST)`,
+    isAed: false,
+  };
+}
+
 export function buildPackageWhatsAppMessage(
   pkg: TourPackage,
   detail: PackageDetailInfo
 ): string {
   const normalized = normalizePackageDisplay(pkg, detail);
+  const pricing = getPackagePricingDisplay(pkg, detail);
   const divider = '━━━━━━━━━━━━━━━━━━━━';
 
-  const priceLines =
-    detail.pricePerPersonAED && detail.totalGroupAED
-      ? [
-          `• *AED ${detail.pricePerPersonAED.toLocaleString('en-IN')} / person*`,
-          `• Total (${detail.paxCount} Adults): *AED ${detail.totalGroupAED.toLocaleString('en-IN')}*`,
-          `_${detail.taxNote}_`,
-        ]
-      : [`• *₹${pkg.priceINR.toLocaleString('en-IN')} / person* _(${pkg.priceNote})_`];
+  const priceLines = [
+    `• *${pricing.perPersonLabel} / person*`,
+    ...(detail.paxCount > 1
+      ? [`• Total (${detail.paxCount} Adults): *${pricing.totalLabel}*`]
+      : []),
+    `_${detail.taxNote}_`,
+  ];
 
-  const dayLines = detail.days.map(
-    (day) => `• *Day ${day.dayNumber}* (${day.dateLabel.replace(/,?\s*20\d{2}$/, '')}): ${day.dayTitle}`
-  );
+  const dayLines = detail.days.map((day) => {
+    const shortDate = day.dateLabel.replace(/,?\s*20\d{2}$/, '');
+    return `• *Day ${day.dayNumber}* (${shortDate}): ${day.dayTitle}`;
+  });
 
-  const keyInclusions = detail.inclusions
-    .slice(0, 6)
-    .map((item) => `✓ ${item}`);
+  const keyInclusions = detail.inclusions.slice(0, 6).map((item) => `✓ ${item}`);
+  const helplineLabel = detail.helplineLabel || '24/7 On-Tour Helpline';
+  const exclusionsNote = pricing.isAed
+    ? 'Excludes flights, UAE visa, GST & Tourism Dirham (payable directly at hotel check-in).'
+    : `Excludes flights, visa/permits (if applicable), GST & local taxes.`;
+
+  const showSeparateDelhiDesk = detail.helplineUAE.replace(/\s+/g, '') !== BRAND.phoneDisplay.replace(/\s+/g, '');
 
   const lines = [
     `✨ *${BRAND.name.toUpperCase()}*`,
@@ -62,7 +100,7 @@ export function buildPackageWhatsAppMessage(
     `Ref: *${detail.refCode}*`,
     '',
     `📍 *Destination:* ${detail.hotelLocation}`,
-    `📅 *Travel Dates:* ${detail.travelWindow}`,
+    `📅 *Travel Window:* ${detail.travelWindow}`,
     `🌙 *Duration:* ${detail.durationLabel}`,
     `👥 *Travelers:* ${detail.paxLabel}`,
     '',
@@ -83,10 +121,10 @@ export function buildPackageWhatsAppMessage(
       ? [`_+ ${detail.inclusions.length - 6} more inclusions (detailed in full PDF quotation)_`]
       : []),
     '',
-    `⚠️ *Note:* Excludes flights, UAE visa, GST & Tourism Dirham (payable directly at hotel check-in).`,
+    `⚠️ *Note:* ${exclusionsNote}`,
     divider,
-    `📞 *24/7 Dubai Helpline:* ${detail.helplineUAE}`,
-    `🏢 *Delhi Desk:* ${BRAND.phoneDisplay} · ${BRAND.email}`,
+    `📞 *${helplineLabel}:* ${detail.helplineUAE}`,
+    ...(showSeparateDelhiDesk ? [`🏢 *Delhi Desk:* ${BRAND.phoneDisplay} · ${BRAND.email}`] : [`📧 *Email:* ${BRAND.email}`]),
     '',
     `Please confirm availability & booking procedure for *${detail.refCode}*! _(PDF quotation brochure ready on request.)_`,
   ];
@@ -113,6 +151,7 @@ export function sanitizePdfText(input: string): string {
     .replace(/★/g, ' Star')
     .replace(/☆/g, ' Star')
     .replace(/→/g, ' to ')
+    .replace(/↔/g, ' - ')
     .replace(/✓|✔/g, '')
     .replace(/✗|✕|×/g, 'x')
     .replace(/[\u2018\u2019]/g, "'")

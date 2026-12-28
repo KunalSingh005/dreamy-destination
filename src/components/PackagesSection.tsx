@@ -10,6 +10,7 @@ import { EditorialReveal } from './EditorialReveal';
 
 interface PackagesSectionProps {
   packages: TourPackage[];
+  isAdmin?: boolean;
   onEnquirePackage: (pkg: TourPackage) => void;
   onViewDetails?: (pkg: TourPackage) => void;
 }
@@ -25,6 +26,7 @@ const SMOOTH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function PackagesSection({
   packages,
+  isAdmin = false,
   onEnquirePackage,
   onViewDetails,
 }: PackagesSectionProps) {
@@ -84,6 +86,7 @@ export function PackagesSection({
         >
           {visible.map((pkg) => {
             const detail = PACKAGE_DETAILS[pkg.id];
+            const canViewQuote = Boolean(isAdmin && detail && onViewDetails);
             const normalized = normalizePackageDisplay(pkg, detail);
             const displayTitle = normalized.title;
             const displayDestination = normalized.destination;
@@ -167,7 +170,7 @@ export function PackagesSection({
                           {displayPrice}
                         </p>
                       </div>
-                      {!detail && (
+                      {!canViewQuote && (
                         <button
                           type="button"
                           onClick={() => onEnquirePackage(pkg)}
@@ -182,18 +185,16 @@ export function PackagesSection({
                       )}
                     </div>
 
-                    {detail && (
+                    {canViewQuote && (
                       <div className="mt-3.5 flex items-center gap-2">
-                        {onViewDetails && (
-                          <button
-                            type="button"
-                            onClick={() => onViewDetails(pkg)}
-                            className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 py-2 text-xs font-semibold text-[#0B192C] whitespace-nowrap transition-colors hover:bg-[#F5E9C8]"
-                          >
-                            <FileText className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
-                            <span>View Itinerary</span>
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => onViewDetails!(pkg)}
+                          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 py-2 text-xs font-semibold text-[#0B192C] whitespace-nowrap transition-colors hover:bg-[#F5E9C8]"
+                        >
+                          <FileText className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
+                          <span>View Itinerary</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => onEnquirePackage(pkg)}

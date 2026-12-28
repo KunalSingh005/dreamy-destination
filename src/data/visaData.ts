@@ -2,9 +2,9 @@ export const BRAND = {
   name: 'Dreamy Destination',
   tagline: 'Your Dream Journey Begins Here!',
   founder: 'Joginder Thakur',
-  phoneDisplay: '+91 98735 58846',
-  phoneHref: 'tel:+919873558846',
-  whatsappNumber: '919873558846',
+  phoneDisplay: '+91 93150 93163',
+  phoneHref: 'tel:+919315093163',
+  whatsappNumber: '919315093163',
   email: 'destinationdreamyy@gmail.com',
   address: 'B-1010, Block B, Sawda Colony, Delhi – 110081, India.',
   googleMapsUrl:
@@ -1294,7 +1294,7 @@ export const FAQS: FaqItem[] = [
     id: 'f3',
     question: 'How do payments and bookings work right now?',
     answer:
-      'Right now our website focuses on personalized inquiries and instant cost estimates. Once you submit a request or message us on WhatsApp (+91 98735 58846), our Delhi desk shares a confirmed quote and flexible payment instructions.',
+      'Right now our website focuses on personalized inquiries and instant cost estimates. Once you submit a request or message us on WhatsApp (+91 93150 93163), our Delhi desk shares a confirmed quote and flexible payment instructions.',
   },
   {
     id: 'f4',
@@ -1311,7 +1311,7 @@ export const POLICY_CONTENT: Record<PolicyKey, { title: string; updated: string;
     paragraphs: [
       'Dreamy Destination respects your privacy and collects only the contact, travel, and documentation details required to prepare visa consultations, holiday quotes, flight tickets, transfers, and travel insurance.',
       'Your personal information is never sold or shared with unrelated third-party marketers. Data is shared strictly with authorized airlines, hotels, embassies, visa application centers, and insurance underwriters as needed to fulfill your inquiry.',
-      'To request removal or correction of your contact records, write to destinationdreamyy@gmail.com or call +91 98735 58846.',
+      'To request removal or correction of your contact records, write to destinationdreamyy@gmail.com or call +91 93150 93163.',
     ],
   },
   terms: {

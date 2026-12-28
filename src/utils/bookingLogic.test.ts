@@ -139,7 +139,7 @@ test('buildNewBookingRecord assigns Delhi desk and uppercases passport', () => {
     form: {
       travelerName: 'Asha Jain',
       email: 'asha@example.com',
-      phone: '+91 98735 58846',
+      phone: '+91 93150 93163',
       passportNumber: 'm4455667',
       travelDate: '2027-04-01',
       notes: 'Honeymoon',

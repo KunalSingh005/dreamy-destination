@@ -1,10 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { INITIAL_PACKAGES, TourPackage } from '../data/visaData';
+import { BRAND, INITIAL_PACKAGES, TourPackage } from '../data/visaData';
 import { PACKAGE_DETAILS } from '../data/packageDetails';
 import {
   buildPackagePdfFilename,
   buildPackageWhatsAppMessage,
+  getPackagePricingDisplay,
   normalizePackageDisplay,
   sanitizePdfText,
 } from './packageQuote';
@@ -17,6 +18,14 @@ const legacyDubaiPkg: TourPackage = {
 };
 
 const dubaiDetail = PACKAGE_DETAILS['pkg-dubai-luxury'];
+
+describe('BRAND official contact number', () => {
+  it('uses +91 93150 93163 everywhere', () => {
+    assert.equal(BRAND.phoneDisplay, '+91 93150 93163');
+    assert.equal(BRAND.phoneHref, 'tel:+919315093163');
+    assert.equal(BRAND.whatsappNumber, '919315093163');
+  });
+});
 
 describe('normalizePackageDisplay', () => {
   it('upgrades unmodified legacy Dubai Firestore doc to 5N/6D Bur Dubai title', () => {
@@ -37,37 +46,60 @@ describe('normalizePackageDisplay', () => {
   });
 });
 
-describe('buildPackageWhatsAppMessage', () => {
-  it('creates a rich premium WhatsApp quote using normalized title, hotel, pricing & days', () => {
-    const msg = buildPackageWhatsAppMessage(legacyDubaiPkg, dubaiDetail);
-    assert.ok(msg.includes('*DREAMY DESTINATION*'));
-    assert.ok(msg.includes('*Dubai Bur Dubai 5N/6D Tour Package*'));
-    assert.ok(!msg.includes('Dubai Skyline & Desert Retreat'), 'must not leak legacy title');
-    assert.ok(msg.includes('DD-QT-2026-5216'));
-    assert.ok(msg.includes('CITYMAX Hotel Bur Dubai'));
-    assert.ok(msg.includes('AED 1,950 / person'));
-    assert.ok(msg.includes('AED 7,800'));
-    assert.ok(msg.includes('Day 1'));
-    assert.ok(msg.includes('Day 6'));
-    assert.ok(msg.includes('+971 52 592 5868'));
-    assert.ok(msg.length < 2800, `expected concise WhatsApp URL-safe message, got ${msg.length} chars`);
+describe('all 6 tour packages have complete premium quotations', () => {
+  it('provides full detail records, WhatsApp messages, pricing & safe PDF filenames for every starter package', () => {
+    assert.equal(INITIAL_PACKAGES.length, 6);
+    for (const pkg of INITIAL_PACKAGES) {
+      const detail = PACKAGE_DETAILS[pkg.id];
+      assert.ok(detail, `missing PACKAGE_DETAILS for ${pkg.id}`);
+      assert.ok(detail.days.length >= 5, `expected >= 5 days for ${pkg.id}`);
+      assert.ok(detail.inclusions.length >= 5, `expected >= 5 inclusions for ${pkg.id}`);
+      assert.ok(detail.exclusions.length >= 4, `expected >= 4 exclusions for ${pkg.id}`);
+      assert.equal(detail.terms.length, 8, `expected 8 terms for ${pkg.id}`);
+      assert.equal(detail.guestGuides.length, 4, `expected 4 guest guides for ${pkg.id}`);
+
+      const pricing = getPackagePricingDisplay(pkg, detail);
+      if (pkg.id === 'pkg-dubai-luxury') {
+        assert.equal(pricing.currency, 'AED');
+        assert.equal(pricing.perPersonLabel, 'AED 1,950');
+        assert.equal(pricing.totalLabel, 'AED 7,800');
+      } else {
+        assert.equal(pricing.currency, 'INR');
+        assert.ok(pricing.perPersonLabel.startsWith('₹'));
+        assert.ok(pricing.totalLabel.startsWith('₹'));
+      }
+
+      const msg = buildPackageWhatsAppMessage(pkg, detail);
+      assert.ok(msg.includes('*DREAMY DESTINATION*'));
+      assert.ok(msg.includes(detail.refCode));
+      assert.ok(msg.includes(detail.hotelName));
+      assert.ok(!msg.includes('98735 58846'), `old number leaked in ${pkg.id}`);
+      assert.ok(msg.length < 2800, `WhatsApp quote too long for ${pkg.id}: ${msg.length}`);
+
+      const filename = buildPackagePdfFilename(pkg, detail);
+      assert.ok(filename.startsWith('Dreamy-Destination-'));
+      assert.ok(filename.endsWith(`${detail.refCode}.pdf`));
+    }
   });
 });
 
-describe('buildPackagePdfFilename', () => {
-  it('returns a safe, branded PDF filename', () => {
-    assert.equal(
-      buildPackagePdfFilename(legacyDubaiPkg, dubaiDetail),
-      'Dreamy-Destination-Dubai-Bur-Dubai-DD-QT-2026-5216.pdf'
-    );
+describe('buildPackageWhatsAppMessage (legacy Dubai)', () => {
+  it('creates a rich premium WhatsApp quote using normalized title, hotel, pricing & days', () => {
+    const msg = buildPackageWhatsAppMessage(legacyDubaiPkg, dubaiDetail);
+    assert.ok(msg.includes('*Dubai Bur Dubai 5N/6D Tour Package*'));
+    assert.ok(!msg.includes('Dubai Skyline & Desert Retreat'), 'must not leak legacy title');
+    assert.ok(msg.includes('AED 1,950 / person'));
+    assert.ok(msg.includes('AED 7,800'));
+    assert.ok(msg.includes('+971 52 592 5868'));
+    assert.ok(msg.includes('+91 93150 93163'));
   });
 });
 
 describe('sanitizePdfText', () => {
   it('replaces unsupported WinAnsi glyphs while preserving readable dashes and bullets', () => {
     assert.equal(
-      sanitizePdfText('CITYMAX (3★) → Dubai Mall — “Peak”'),
-      'CITYMAX (3 Star) to Dubai Mall - "Peak"'
+      sanitizePdfText('CITYMAX (3★) → Dubai Mall — “Peak” ↔ Gulmarg'),
+      'CITYMAX (3 Star) to Dubai Mall - "Peak" - Gulmarg'
     );
     assert.equal(sanitizePdfText('₹44,850 • 5 Nights'), 'INR 44,850 • 5 Nights');
   });

@@ -22,6 +22,7 @@ import { SafeImage } from './SafeImage';
 import { buildWhatsAppHref } from '../utils/whatsappReply';
 import {
   buildPackageWhatsAppMessage,
+  getPackagePricingDisplay,
   normalizePackageDisplay,
 } from '../utils/packageQuote';
 import { generatePackageQuotePdf } from '../utils/packagePdf';
@@ -70,6 +71,7 @@ export function PackageDetailModal({
   }, [isOpen, onClose]);
 
   const normalized = pkg && detail ? normalizePackageDisplay(pkg, detail) : null;
+  const pricing = pkg && detail ? getPackagePricingDisplay(pkg, detail) : null;
 
   const waHref =
     pkg && detail
@@ -168,7 +170,7 @@ export function PackageDetailModal({
                 </button>
               </div>
 
-              {detail.pricePerPersonAED && detail.totalGroupAED && (
+              {pricing && (
                 <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5C158]/35 bg-[#0B192C]/70 px-4 py-2.5">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#E5C158]">
@@ -178,12 +180,11 @@ export function PackageDetailModal({
                   </div>
                   <div className="text-left sm:text-right">
                     <p className="font-sans text-xl font-semibold tabular-nums text-white">
-                      AED {detail.pricePerPersonAED.toLocaleString('en-IN')}{' '}
+                      {pricing.perPersonLabel}{' '}
                       <span className="text-xs font-normal text-white/75">/ person</span>
                     </p>
                     <p className="text-[11px] font-medium text-[#E5C158]">
-                      Total for {detail.paxCount} Adults: AED{' '}
-                      {detail.totalGroupAED.toLocaleString('en-IN')} (excl. GST)
+                      {pricing.groupTotalText}
                     </p>
                   </div>
                 </div>
@@ -248,7 +249,9 @@ export function PackageDetailModal({
                       </div>
                     </div>
                     <p className="mt-2 border-t border-[#EBDAB4] pt-2 text-[11px] text-[#526072]">
-                      <strong className="text-[#0B192C]">Tourism Dirham:</strong>{' '}
+                      <strong className="text-[#0B192C]">
+                        {detail.localTaxLabel || 'Tourism Dirham'}:
+                      </strong>{' '}
                       {detail.tourismDirhamNote}
                     </p>
                   </div>
@@ -438,7 +441,7 @@ export function PackageDetailModal({
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-t-[3px] border-[#C89B3C] bg-[#0B192C] px-4 py-3.5 text-white">
                     <div>
                       <p className="text-[10px] font-semibold uppercase tracking-widest text-[#E5C158]">
-                        24/7 Dubai On-Tour Emergency Helpline
+                        {detail.helplineLabel || '24/7 On-Tour Emergency Helpline'}
                       </p>
                       <p className="mt-0.5 font-display text-lg font-medium text-white">
                         Call / WhatsApp: {detail.helplineUAE}
@@ -449,7 +452,7 @@ export function PackageDetailModal({
                       className="inline-flex items-center gap-1.5 rounded-md border border-[#E5C158]/50 px-3 py-1.5 text-xs font-medium text-[#E5C158] hover:bg-white/10"
                     >
                       <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                      Call Dubai Desk
+                      {detail.helplineButtonLabel || 'Call Support Desk'}
                     </a>
                   </div>
                 </div>
@@ -459,7 +462,7 @@ export function PackageDetailModal({
             {/* Footer Actions */}
             <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E7EF] bg-[#F8F9FB] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
               <p className="text-[11px] text-[#64748B]">
-                Peak New Year rates &amp; rooms subject to availability at confirmation.
+                {detail.footerNote || 'Rates & rooms subject to availability at confirmation.'}
               </p>
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <button

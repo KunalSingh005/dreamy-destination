@@ -3,6 +3,7 @@ import { BRAND, TourPackage } from '../data/visaData';
 import { PackageDetailInfo } from '../data/packageDetails';
 import {
   buildPackagePdfFilename,
+  getPackagePricingDisplay,
   normalizePackageDisplay,
   sanitizePdfText,
 } from './packageQuote';
@@ -200,6 +201,14 @@ export async function generatePackageQuotePdf(
   const { jsPDF: JsPDF } = await import('jspdf');
   const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   const normalized = normalizePackageDisplay(pkg, detail);
+  const pricing = getPackagePricingDisplay(pkg, detail);
+  const pdfPerPerson = sanitizePdfText(pricing.perPersonLabel);
+  const pdfTotal = sanitizePdfText(pricing.totalLabel);
+  const pdfGroupTotalText = sanitizePdfText(pricing.groupTotalText);
+  const localTaxLabel = detail.localTaxLabel || 'Tourism Dirham';
+  const helplineLabel = (detail.helplineLabel || '24/7 On-Tour Emergency Helpline').toUpperCase();
+  const footerNote =
+    detail.footerNote || 'Rates & rooms subject to availability at confirmation.';
   const heroDataUrl = await loadImageAsHeroBanner(pkg.image);
 
   const startNewPage = () => {
@@ -297,43 +306,19 @@ export async function generatePackageQuotePdf(
   doc.setTextColor(215, 224, 236);
   doc.text(sanitizePdfText(detail.taxNote), MARGIN + 5, priceBoxY + 11.4);
 
-  if (detail.pricePerPersonAED && detail.totalGroupAED) {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14.5);
-    doc.setTextColor(...WHITE);
-    doc.text(
-      `AED ${detail.pricePerPersonAED.toLocaleString('en-IN')}`,
-      PAGE_W - MARGIN - 20,
-      priceBoxY + 7.2,
-      { align: 'right' }
-    );
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(215, 224, 236);
-    doc.text('/ person', PAGE_W - MARGIN - 5, priceBoxY + 7.2, { align: 'right' });
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14.5);
+  doc.setTextColor(...WHITE);
+  doc.text(pdfPerPerson, PAGE_W - MARGIN - 20, priceBoxY + 7.2, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(215, 224, 236);
+  doc.text('/ person', PAGE_W - MARGIN - 5, priceBoxY + 7.2, { align: 'right' });
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.8);
-    doc.setTextColor(...GOLD_BRIGHT);
-    doc.text(
-      sanitizePdfText(
-        `Total for ${detail.paxCount} Adults: AED ${detail.totalGroupAED.toLocaleString('en-IN')} (excl. GST)`
-      ),
-      PAGE_W - MARGIN - 5,
-      priceBoxY + 12.6,
-      { align: 'right' }
-    );
-  } else {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
-    doc.setTextColor(...WHITE);
-    doc.text(
-      sanitizePdfText(`INR ${pkg.priceINR.toLocaleString('en-IN')} / person`),
-      PAGE_W - MARGIN - 5,
-      priceBoxY + 9.8,
-      { align: 'right' }
-    );
-  }
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.8);
+  doc.setTextColor(...GOLD_BRIGHT);
+  doc.text(pdfGroupTotalText, PAGE_W - MARGIN - 5, priceBoxY + 12.6, { align: 'right' });
 
   let y = heroH + 9;
 
@@ -417,13 +402,18 @@ export async function generatePackageQuotePdf(
   doc.line(MARGIN + 4.5, y + 14.3, PAGE_W - MARGIN - 4.5, y + 14.3);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.2);
+  doc.setFontSize(7.0);
   doc.setTextColor(...NAVY);
-  doc.text('Tourism Dirham: ', MARGIN + 4.5, y + 18.8);
-  const tdLabelW = doc.getTextWidth('Tourism Dirham: ');
+  const taxPrefix = sanitizePdfText(`${localTaxLabel}: `);
+  doc.text(taxPrefix, MARGIN + 4.5, y + 18.8);
+  const tdLabelW = doc.getTextWidth(taxPrefix);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(...TEXT_BODY);
-  doc.text(sanitizePdfText(detail.tourismDirhamNote), MARGIN + 4.5 + tdLabelW, y + 18.8);
+  const tdLines = doc.splitTextToSize(
+    sanitizePdfText(detail.tourismDirhamNote),
+    CONTENT_W - 9 - tdLabelW
+  );
+  doc.text(tdLines[0] || '', MARGIN + 4.5 + tdLabelW, y + 18.8);
 
   y += hotelCardH + 8.5;
 
@@ -525,7 +515,12 @@ export async function generatePackageQuotePdf(
   detail.days.forEach((day, idx) => {
     if (idx === 3 && detail.days.length >= 6) {
       y = startNewPage();
-      y = drawSectionHeading(doc, y, 'Day-by-Day Plan (Continued)', 'Days 4 to 6');
+      y = drawSectionHeading(
+        doc,
+        y,
+        'Day-by-Day Plan (Continued)',
+        `Days 4 to ${detail.days.length}`
+      );
     }
     renderDayCard(day);
   });
@@ -702,36 +697,24 @@ export async function generatePackageQuotePdf(
   // Quotation Financial Summary Card
   y = drawSectionHeading(doc, y, 'Commercial Breakdown', 'Quotation Summary');
 
-  const summaryRows =
-    detail.pricePerPersonAED && detail.totalGroupAED
-      ? [
-          {
-            label: 'Per Person Package Cost (Double Sharing)',
-            value: `AED ${detail.pricePerPersonAED.toLocaleString('en-IN')}`,
-          },
-          {
-            label: 'Number of Travelers',
-            value: detail.paxLabel,
-          },
-          {
-            label: 'Hotel & Meal Plan',
-            value: `${detail.hotelName} (${detail.hotelStars}) - ${detail.mealPlan}`,
-          },
-          {
-            label: 'Estimated Tourism Dirham (payable directly at hotel)',
-            value: 'AED 10 / room / night',
-          },
-        ]
-      : [
-          {
-            label: 'Starting Price Per Person',
-            value: `INR ${pkg.priceINR.toLocaleString('en-IN')}`,
-          },
-          {
-            label: 'Price Note',
-            value: pkg.priceNote,
-          },
-        ];
+  const summaryRows = [
+    {
+      label: 'Per Person Package Cost (Double Sharing)',
+      value: pdfPerPerson,
+    },
+    {
+      label: 'Number of Travelers',
+      value: detail.paxLabel,
+    },
+    {
+      label: 'Hotel & Meal Plan',
+      value: `${detail.hotelName} (${detail.hotelStars}) - ${detail.mealPlan}`,
+    },
+    {
+      label: localTaxLabel,
+      value: pricing.isAed ? 'AED 10 / room / night (at hotel)' : 'As per local rules / excluded',
+    },
+  ];
 
   const finCardH = summaryRows.length * 9 + 22;
   doc.setFillColor(...WHITE);
@@ -752,7 +735,7 @@ export async function generatePackageQuotePdf(
     doc.text(sanitizePdfText(row.label), MARGIN + 5, fy);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.4);
+    doc.setFontSize(8.2);
     doc.setTextColor(...TEXT_DARK);
     doc.text(sanitizePdfText(row.value), PAGE_W - MARGIN - 5, fy, { align: 'right' });
     fy += 9;
@@ -772,24 +755,16 @@ export async function generatePackageQuotePdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.0);
   doc.setTextColor(210, 220, 232);
-  doc.text(
-    'Peak season rates & hotel rooms subject to availability at confirmation.',
-    MARGIN + 5,
-    totalBarY + 11.2
-  );
+  doc.text(sanitizePdfText(footerNote), MARGIN + 5, totalBarY + 11.2);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(...WHITE);
-  const grandTotalText =
-    detail.totalGroupAED
-      ? `AED ${detail.totalGroupAED.toLocaleString('en-IN')}`
-      : `INR ${pkg.priceINR.toLocaleString('en-IN')}`;
-  doc.text(grandTotalText, PAGE_W - MARGIN - 5, totalBarY + 9.8, { align: 'right' });
+  doc.text(pdfTotal, PAGE_W - MARGIN - 5, totalBarY + 9.8, { align: 'right' });
 
   y += finCardH + 10;
 
-  // 24/7 Dubai Emergency Helpline Card
+  // 24/7 On-Tour Emergency Helpline Card
   doc.setFillColor(...NAVY);
   doc.roundedRect(MARGIN, y, CONTENT_W, 20, 2.0, 2.0, 'F');
   doc.setFillColor(...GOLD);
@@ -798,7 +773,7 @@ export async function generatePackageQuotePdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(6.8);
   doc.setTextColor(...GOLD_BRIGHT);
-  doc.text('24/7 ON-TOUR EMERGENCY HELPLINE', MARGIN + 5, y + 7.2);
+  doc.text(sanitizePdfText(helplineLabel), MARGIN + 5, y + 7.2);
 
   doc.setFont('times', 'bold');
   doc.setFontSize(13.5);

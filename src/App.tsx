@@ -131,6 +131,7 @@ export default function App() {
       setAdminBookings([]);
       setAdminOpen(false);
       setMyTripsOpen(false);
+      setDetailPackage(null);
       return;
     }
 
@@ -162,6 +163,7 @@ export default function App() {
           setAdminInquiries([]);
           setAdminBookings([]);
           setAdminOpen(false);
+          setDetailPackage(null);
         }
       } finally {
         if (active) setUserDataLoading(false);
@@ -206,6 +208,7 @@ export default function App() {
     await logout();
     setAdminOpen(false);
     setMyTripsOpen(false);
+    setDetailPackage(null);
     showToast('You have been logged out.');
   }, [logout, showToast]);
 
@@ -515,8 +518,11 @@ export default function App() {
 
           <PackagesSection
             packages={packages}
+            isAdmin={isAdmin}
             onEnquirePackage={handleEnquirePackage}
-            onViewDetails={(pkg) => setDetailPackage(pkg)}
+            onViewDetails={(pkg) => {
+              if (isAdmin) setDetailPackage(pkg);
+            }}
           />
 
           <ChecklistsSection
@@ -569,12 +575,14 @@ export default function App() {
           onTrackCreatedId={handleTrackCreatedId}
         />
 
-        <PackageDetailModal
-          pkg={detailPackage}
-          detail={detailPackage ? PACKAGE_DETAILS[detailPackage.id] ?? null : null}
-          onClose={() => setDetailPackage(null)}
-          onEnquire={handleEnquirePackage}
-        />
+        {isAdmin && (
+          <PackageDetailModal
+            pkg={detailPackage}
+            detail={detailPackage ? PACKAGE_DETAILS[detailPackage.id] ?? null : null}
+            onClose={() => setDetailPackage(null)}
+            onEnquire={handleEnquirePackage}
+          />
+        )}
 
         <AuthModal
           open={authModalOpen}
@@ -621,6 +629,10 @@ export default function App() {
             onAddPackage={(pkg) => void handleAddPackage(pkg)}
             onDeletePackage={(id) => void handleDeletePackage(id)}
             onUpdateBookingStatus={(id, status) => void handleUpdateBookingStatus(id, status)}
+            onViewPackageQuote={(pkg) => {
+              setAdminOpen(false);
+              setDetailPackage(pkg);
+            }}
           />
         )}
 

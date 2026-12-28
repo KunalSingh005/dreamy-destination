@@ -5,6 +5,7 @@ import {
   Copy,
   Database,
   Download,
+  FileText,
   LogOut,
   MessageCircle,
   Plus,
@@ -21,7 +22,12 @@ import {
   VisaApplicationStatus,
   VisaBooking,
 } from '../data/visaData';
+import { PACKAGE_DETAILS } from '../data/packageDetails';
 import { formatINR, inquiriesToCsv } from '../utils/bookingLogic';
+import {
+  getPackagePricingDisplay,
+  normalizePackageDisplay,
+} from '../utils/packageQuote';
 import {
   ReplyLanguage,
   buildSmartWhatsAppReply,
@@ -46,6 +52,7 @@ interface AdminDrawerProps {
   onAddPackage: (pkg: TourPackage) => void;
   onDeletePackage: (id: string) => void;
   onUpdateBookingStatus: (trackingId: string, status: VisaApplicationStatus) => void;
+  onViewPackageQuote?: (pkg: TourPackage) => void;
 }
 
 const STATUS_OPTIONS: InquiryStatus[] = ['New', 'Contacted', 'Quoted', 'Confirmed'];
@@ -80,6 +87,7 @@ export function AdminDrawer({
   onAddPackage,
   onDeletePackage,
   onUpdateBookingStatus,
+  onViewPackageQuote,
 }: AdminDrawerProps) {
   const [tab, setTab] = useState<'inquiries' | 'packages' | 'visas'>('inquiries');
   const [search, setSearch] = useState('');
@@ -965,41 +973,60 @@ export function AdminDrawer({
                             </div>
                           </div>
                         ) : (
-                          <div className="flex items-center justify-between gap-4">
-                            <div className="min-w-0 flex-1">
-                              <p className="text-[11px] font-medium text-[#A67B1F]">
-                                {pkg.category} · {pkg.duration}
-                              </p>
-                              <h3 className="mt-0.5 truncate text-sm font-semibold text-[#0B192C]">
-                                {pkg.title}
-                              </h3>
-                              <p className="mt-0.5 font-sans text-sm font-semibold tabular-nums text-[#0B192C]">
-                                {formatINR(pkg.priceINR)}
-                                {justSaved && (
-                                  <span className="ml-2 font-sans text-xs font-medium text-[#A67B1F]">
-                                    Saved
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => beginEditPackage(pkg)}
-                                className="inline-flex h-9 items-center rounded-md border border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#0B192C] hover:border-[#C89B3C]"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onDeletePackage(pkg.id)}
-                                aria-label={`Delete package ${pkg.title}`}
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-[#64748B] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
-                            </div>
-                          </div>
+                          (() => {
+                            const detail = PACKAGE_DETAILS[pkg.id];
+                            const normalized = normalizePackageDisplay(pkg, detail);
+                            const displayPrice = detail
+                              ? getPackagePricingDisplay(pkg, detail).perPersonLabel
+                              : formatINR(pkg.priceINR);
+                            return (
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-[11px] font-medium text-[#A67B1F]">
+                                    {pkg.category} · {normalized.durationLabel}
+                                  </p>
+                                  <h3 className="mt-0.5 truncate text-sm font-semibold text-[#0B192C]">
+                                    {normalized.title}
+                                  </h3>
+                                  <p className="mt-0.5 font-sans text-sm font-semibold tabular-nums text-[#0B192C]">
+                                    {displayPrice}
+                                    {justSaved && (
+                                      <span className="ml-2 font-sans text-xs font-medium text-[#A67B1F]">
+                                        Saved
+                                      </span>
+                                    )}
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {detail && onViewPackageQuote && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onViewPackageQuote(pkg)}
+                                      className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 text-xs font-semibold text-[#0B192C] hover:bg-[#F5E9C8]"
+                                    >
+                                      <FileText className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
+                                      Quote / PDF
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => beginEditPackage(pkg)}
+                                    className="inline-flex h-9 items-center rounded-md border border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#0B192C] hover:border-[#C89B3C]"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => onDeletePackage(pkg.id)}
+                                    aria-label={`Delete package ${normalized.title}`}
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-[#64748B] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })()
                         )}
                       </article>
                     );
