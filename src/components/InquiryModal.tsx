@@ -31,6 +31,7 @@ import {
   validateInquiryForm,
   ValidationErrors,
 } from '../utils/bookingLogic';
+import { LocationAutocomplete } from './LocationAutocomplete';
 
 export interface InquiryModalProps {
   open: boolean;
@@ -39,6 +40,7 @@ export interface InquiryModalProps {
   userName?: string | null;
   initialService: ServiceType;
   initialCountryId: string;
+  initialDestinationLabel?: string | null;
   initialPackage: TourPackage | null;
   existingBookingIds: string[];
   onClose: () => void;
@@ -76,6 +78,7 @@ export function InquiryModal({
   userName,
   initialService,
   initialCountryId,
+  initialDestinationLabel,
   initialPackage,
   existingBookingIds,
   onClose,
@@ -106,6 +109,7 @@ export function InquiryModal({
   const [confirmedBooking, setConfirmedBooking] = useState<VisaBooking | null>(null);
 
   // Non-visa service inquiry form state
+  const [inqOrigin, setInqOrigin] = useState('');
   const [inqDestination, setInqDestination] = useState('');
   const [inqTripMeta, setInqTripMeta] = useState('');
   const [inqDate, setInqDate] = useState('');
@@ -137,6 +141,7 @@ export function InquiryModal({
 
     if (initialPackage) {
       setServiceType('Tour Packages');
+      setInqOrigin('');
       setInqDestination(initialPackage.destination);
       setInqTripMeta(`${initialPackage.title} (${initialPackage.duration})`);
       setInqNotes(
@@ -145,7 +150,8 @@ export function InquiryModal({
         )} per person.`
       );
     } else {
-      setInqDestination(matchedCountry.name);
+      setInqOrigin(initialService === 'Flight Tickets' || initialService === 'Transfers' ? 'New Delhi (DEL)' : '');
+      setInqDestination(initialDestinationLabel?.trim() || matchedCountry.name);
       setInqTripMeta('');
       setInqNotes('');
     }
@@ -157,7 +163,7 @@ export function InquiryModal({
       setInqEmail((prev) => prev || userEmail);
       setVisaForm((prev) => ({ ...prev, email: prev.email || userEmail }));
     }
-  }, [open, initialService, initialCountryId, initialPackage, userEmail, userName]);
+  }, [open, initialService, initialCountryId, initialDestinationLabel, initialPackage, userEmail, userName]);
 
   // Lock background scroll & Escape close
   useEffect(() => {
@@ -254,7 +260,14 @@ export function InquiryModal({
 
   const handleServiceInquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const messageCombined = [inqTripMeta.trim(), inqNotes.trim()].filter(Boolean).join(' — ');
+    const showOrigin = serviceType === 'Flight Tickets' || serviceType === 'Transfers';
+    const routePrefix =
+      showOrigin && inqOrigin.trim() && inqDestination.trim()
+        ? `${inqOrigin.trim()} → ${inqDestination.trim()}`
+        : '';
+    const messageCombined = [routePrefix, inqTripMeta.trim(), inqNotes.trim()]
+      .filter(Boolean)
+      .join(' — ');
     const validation = validateInquiryForm({
       name: inqName,
       email: inqEmail,
@@ -969,21 +982,42 @@ export function InquiryModal({
                     </div>
                   )}
 
+                  {(serviceType === 'Flight Tickets' || serviceType === 'Transfers') && (
+                    <div>
+                      <label
+                        htmlFor="modal-origin"
+                        className="mb-1.5 block text-xs font-medium text-[#475569]"
+                      >
+                        {serviceType === 'Flight Tickets' ? 'From (City / Airport)' : 'Pickup City / Area'}
+                      </label>
+                      <LocationAutocomplete
+                        id="modal-origin"
+                        value={inqOrigin}
+                        onChange={setInqOrigin}
+                        placeholder="DEL, BOM, Sawda Colony, Gurugram..."
+                        ariaLabel="Search origin city, area or airport"
+                      />
+                    </div>
+                  )}
+
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label
                         htmlFor="modal-dest"
                         className="mb-1.5 block text-xs font-medium text-[#475569]"
                       >
-                        Destination
+                        {serviceType === 'Flight Tickets'
+                          ? 'To (City / Airport)'
+                          : serviceType === 'Transfers'
+                          ? 'Drop City / Area'
+                          : 'Destination (India or Abroad)'}
                       </label>
-                      <input
+                      <LocationAutocomplete
                         id="modal-dest"
-                        type="text"
                         value={inqDestination}
-                        onChange={(e) => setInqDestination(e.target.value)}
-                        className="h-11 w-full rounded-md border border-[#CBD5E1] px-3.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
-                        placeholder="e.g. Dubai, Switzerland, Bali"
+                        onChange={setInqDestination}
+                        placeholder="DEL, PUN, Goa, Kerala, Dubai..."
+                        ariaLabel="Search domestic or international destination"
                       />
                     </div>
                     <div>

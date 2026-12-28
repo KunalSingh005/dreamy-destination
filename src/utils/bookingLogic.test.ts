@@ -70,6 +70,10 @@ test('filterCountries and filterPackages filter accurately', () => {
   const honeymoons = filterPackages(INITIAL_PACKAGES, 'Honeymoon');
   assert.ok(honeymoons.length >= 2);
   assert.ok(honeymoons.every((p) => p.category === 'Honeymoon'));
+
+  const domestic = filterPackages(INITIAL_PACKAGES, 'Domestic');
+  assert.equal(domestic.length, 4);
+  assert.ok(domestic.every((p) => p.category === 'Domestic'));
 });
 
 test('validateBookingForm and validateInquiryForm enforce required fields', () => {

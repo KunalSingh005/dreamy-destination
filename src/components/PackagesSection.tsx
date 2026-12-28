@@ -43,7 +43,7 @@ export function PackagesSection({
               <span>Popular Tour Packages</span>
             </p>
             <h2 className="mt-2 font-display text-[clamp(1.9rem,3vw,2.65rem)] font-medium leading-[1.12] tracking-[-0.025em] text-[#0B192C]">
-              Curated holidays with transparent starting fares.
+              Domestic & international holidays with transparent starting fares.
             </h2>
           </div>
 

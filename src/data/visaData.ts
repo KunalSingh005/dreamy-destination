@@ -176,6 +176,9 @@ export const EUROPE_IMAGE = '/src/assets/images/dest_europe_paris_1797916351582.
 export const SINGAPORE_IMAGE = '/src/assets/images/pkg_singapore_twilight_1798118260051.jpg';
 export const JAPAN_IMAGE = '/src/assets/images/pkg_japan_kyoto_1798118261838.jpg';
 export const KASHMIR_IMAGE = '/src/assets/images/pkg_kashmir_dal_1798118263278.jpg';
+export const GOA_IMAGE = '/src/assets/images/pkg_goa_beach_1798444360665.jpg';
+export const KERALA_IMAGE = '/src/assets/images/pkg_kerala_backwaters_1798444360236.jpg';
+export const RAJASTHAN_IMAGE = '/src/assets/images/pkg_rajasthan_palace_1798444360275.jpg';
 export const SWISS_IMAGE = '/src/assets/images/dest_swiss_alps_1798118263454.jpg';
 export const MALDIVES_IMAGE = '/src/assets/images/dest_maldives_villas_1798118263829.jpg';
 export const LONDON_IMAGE = '/src/assets/images/dest_london_westminster_1798118262775.jpg';
@@ -439,7 +442,58 @@ export const INITIAL_PACKAGES: TourPackage[] = [
     priceNote: 'per person · houseboat + cab',
     highlights: ['Dal Lake Houseboat Stay', 'Private Chauffeur Sedan', 'Shikara Ride & Sightseeing'],
     image: KASHMIR_IMAGE,
-    accentCode: 'IND',
+    accentCode: 'SXR',
+    featured: false,
+  },
+  {
+    id: 'pkg-goa-domestic',
+    title: 'Goa Beach & Heritage 4N/5D',
+    destination: 'North & South Goa · Panjim',
+    category: 'Domestic',
+    duration: '5 Days / 4 Nights',
+    priceINR: 16499,
+    priceNote: 'per person · resort + transfers',
+    highlights: [
+      '4★ Beach Resort (Daily Breakfast)',
+      'North & South Goa Private Sightseeing',
+      'Mandovi Sunset Cruise & Airport Transfers',
+    ],
+    image: GOA_IMAGE,
+    accentCode: 'GOI',
+    featured: true,
+  },
+  {
+    id: 'pkg-kerala-domestic',
+    title: 'Kerala Backwaters & Hills 5N/6D',
+    destination: 'Munnar · Thekkady · Alleppey',
+    category: 'Domestic',
+    duration: '6 Days / 5 Nights',
+    priceINR: 22500,
+    priceNote: 'per person · houseboat + cab',
+    highlights: [
+      'Munnar Tea Hills & Eravikulam Tour',
+      'Private Alleppey Deluxe Houseboat',
+      'Chauffeur Cab from Kochi Airport (COK)',
+    ],
+    image: KERALA_IMAGE,
+    accentCode: 'COK',
+    featured: false,
+  },
+  {
+    id: 'pkg-rajasthan-domestic',
+    title: 'Royal Rajasthan Heritage 5N/6D',
+    destination: 'Jaipur · Jodhpur · Udaipur',
+    category: 'Domestic',
+    duration: '6 Days / 5 Nights',
+    priceINR: 24999,
+    priceNote: 'per person · palaces + cab',
+    highlights: [
+      '4★ Heritage Hotels (Daily Breakfast)',
+      'Amer Fort, Mehrangarh & Lake Pichola',
+      'Private Chauffeur Vehicle Throughout',
+    ],
+    image: RAJASTHAN_IMAGE,
+    accentCode: 'JAI',
     featured: false,
   },
 ];

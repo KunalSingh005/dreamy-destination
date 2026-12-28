@@ -20,6 +20,7 @@ import {
   validateInquiryForm,
   ValidationErrors,
 } from '../utils/bookingLogic';
+import { LocationAutocomplete } from './LocationAutocomplete';
 import { SafeImage } from './SafeImage';
 import { EditorialReveal } from './EditorialReveal';
 
@@ -264,11 +265,11 @@ export function OfficesAndTrustSection({
             {/* Right column: Online Inquiry Form wired to Inquiry Management Desk */}
             <EditorialReveal
               delay={0.08}
-              className="card-elevate-luxury relative overflow-hidden rounded-lg border border-[#E2E7EF] bg-white p-6 sm:p-8 lg:col-span-6"
+              className="card-elevate-luxury relative z-10 overflow-visible rounded-lg border border-[#E2E7EF] bg-white p-6 sm:p-8 lg:col-span-6"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#C89B3C] via-[#E5C158] to-transparent"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] rounded-t-lg bg-gradient-to-r from-[#C89B3C] via-[#E5C158] to-transparent"
               />
               <h3 className="font-display text-2xl font-medium tracking-tight text-[#0B192C]">
                 Send an online inquiry
@@ -453,15 +454,14 @@ export function OfficesAndTrustSection({
                       >
                         Destination (optional)
                       </label>
-                      <input
+                      <LocationAutocomplete
                         id="inq-destination"
-                        type="text"
                         value={form.destination ?? ''}
-                        onChange={(e) =>
-                          setForm((f) => ({ ...f, destination: e.target.value }))
+                        onChange={(val) =>
+                          setForm((f) => ({ ...f, destination: val }))
                         }
-                        className="h-11 w-full rounded-md border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
-                        placeholder="e.g. Switzerland, Dubai, Bali"
+                        placeholder="DEL, PUN, Goa, Kerala, Dubai..."
+                        ariaLabel="Search domestic or international destination"
                       />
                     </div>
 

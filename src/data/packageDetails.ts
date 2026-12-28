@@ -1365,4 +1365,556 @@ export const PACKAGE_DETAILS: Record<string, PackageDetailInfo> = {
       },
     ],
   },
+
+  'pkg-goa-domestic': {
+    packageId: 'pkg-goa-domestic',
+    refCode: 'DD-QT-2026-5222',
+    travelWindow: 'Customizable · Best Oct – Mar',
+    paxLabel: '4 Adults (Family / Friends)',
+    paxCount: 4,
+    durationLabel: '4 Nights / 5 Days',
+    hotelName: '4-Star Boutique Beach Resort (North Goa)',
+    hotelStars: '4 Star',
+    hotelLocation: 'North & South Goa, India',
+    stayNightsLabel: '4 Nights (Calangute / Candolim / Baga)',
+    mealPlan: 'Bed & Breakfast (BB)',
+    roomConfig: '2 Deluxe Pool-View Rooms (4 Pax)',
+    checkInOut: 'Check-in 14:00 hrs · Check-out 11:00 hrs',
+    localTaxLabel: 'Water Sports & Taxes',
+    tourismDirhamNote: 'Optional scuba, parasailing & jet-ski packages at Baga / Calangute payable directly at certified counters.',
+    pricePerPersonINR: 16499,
+    totalGroupINR: 65996,
+    taxNote: 'Double sharing · BB meals + private cab · Excl. flights & GST',
+    footerNote: 'Dec 20 – Jan 05 New Year peak dates carry dynamic hotel supplements.',
+    returnNote:
+      'Both Dabolim (GOI) and Mopa (GOX) airport transfers are supported. Please confirm your flight arrival airport while locking the quotation.',
+    helplineUAE: '+91 93150 93163',
+    helplineLabel: '24/7 Goa Domestic Tour Helpline',
+    helplineButtonLabel: 'Call Support Desk',
+    days: [
+      {
+        dayNumber: 1,
+        dayTitle: 'Arrival in Goa & Resort Leisure',
+        dateLabel: 'Day 01',
+        subtitle: 'Coastal Welcome & Beach Sunset',
+        summary:
+          'Arrive at Goa Airport (GOI / GOX) and meet your private chauffeur. Check in to your 4-star beach resort near Candolim/Calangute, unwind by the pool, and stroll along the Arabian Sea shoreline at sunset.',
+        services: [
+          {
+            service: 'Goa Airport (GOI/GOX) → Hotel Transfer',
+            detail: 'Private AC Innova / Sedan · 4 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Transfer',
+          },
+        ],
+      },
+      {
+        dayNumber: 2,
+        dayTitle: 'North Goa Forts, Beaches & Cafés',
+        dateLabel: 'Day 02',
+        subtitle: 'Aguada, Chapora, Baga & Anjuna',
+        summary:
+          'Explore North Goa’s classic coastal landmarks from Fort Aguada lighthouse to Chapora Fort vistas, lively Calangute and Baga sands, and sunset cafés around Anjuna and Vagator.',
+        stops: [
+          { name: 'Fort Aguada', type: 'Guided visit' },
+          { name: 'Sinquerim & Candolim', type: 'Photo stop' },
+          { name: 'Calangute & Baga Beach', type: 'Guided visit' },
+          { name: 'Chapora Fort & Vagator', type: 'Photo stop' },
+        ],
+        services: [
+          {
+            service: 'Full-Day North Goa Sightseeing',
+            detail: 'Private AC Vehicle (8 hrs / 80 km) · 4 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Tour',
+          },
+        ],
+      },
+      {
+        dayNumber: 3,
+        dayTitle: 'South Goa Heritage & Mandovi Sunset Cruise',
+        dateLabel: 'Day 03',
+        subtitle: 'Old Goa Churches, Panjim & River Cruise',
+        summary:
+          'Visit UNESCO-listed Basilica of Bom Jesus and Se Cathedral, wander the colourful Latin Quarter of Fontainhas in Panjim, relax at Miramar/Colva Beach, and close the evening with a scenic Mandovi River sunset cruise.',
+        stops: [
+          { name: 'Basilica of Bom Jesus', type: 'Guided visit' },
+          { name: 'Se Cathedral', type: 'Photo stop' },
+          { name: 'Fontainhas Latin Quarter', type: 'Guided visit' },
+          { name: 'Miramar Beach', type: 'Photo stop' },
+        ],
+        services: [
+          {
+            service: 'Full-Day South Goa & Old Goa Tour',
+            detail: 'Private AC Vehicle · 4 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Tour',
+          },
+          {
+            service: 'Mandovi River Sunset Cruise',
+            detail: '1-Hour Evening Boat Cruise with Music · 4 Adults',
+            mode: 'Entry',
+            modeLabel: 'Entry Included',
+          },
+        ],
+      },
+      {
+        dayNumber: 4,
+        dayTitle: 'Free Day at Leisure (Optional Island / Watersports)',
+        dateLabel: 'Day 04',
+        subtitle: 'Your Pace by the Sea',
+        summary:
+          'Enjoy breakfast and a relaxed day for boutique shopping, beach clubs, spice-plantation lunch, or an optional Grande Island snorkelling & dolphin-spotting excursion.',
+        note: 'Dudhsagar Falls Jeep Safari & Grande Island trips can be added at wholesale rates.',
+        services: [
+          {
+            service: 'Free Day — Optional Add-Ons',
+            detail: 'Resort Leisure · 4 Adults',
+            mode: 'Leisure',
+            modeLabel: 'Free Day',
+          },
+        ],
+      },
+      {
+        dayNumber: 5,
+        dayTitle: 'Check-Out & Goa Airport Departure',
+        dateLabel: 'Day 05',
+        subtitle: 'Safe Return Journey',
+        summary:
+          'Check out by 11:00 hrs after breakfast and enjoy a smooth private transfer to Dabolim (GOI) or Mopa (GOX) Airport in time for your onward flight home.',
+        services: [
+          {
+            service: 'Hotel → Goa Airport (GOI/GOX)',
+            detail: 'Private AC Chauffeur Vehicle · 4 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Transfer',
+          },
+        ],
+      },
+    ],
+    inclusions: [
+      '4 nights in 4★ North Goa Boutique Beach Resort with daily breakfast',
+      'Return private AC airport transfers (Dabolim GOI or Mopa GOX)',
+      'Full-day North Goa beaches & forts sightseeing in private vehicle',
+      'Full-day South Goa heritage, Panjim & Fontainhas tour',
+      'Mandovi River 1-hour evening sunset cruise tickets',
+      'Driver allowances, tolls, parking & fuel charges included',
+    ],
+    exclusions: [
+      'Return domestic flight / train tickets to Goa (available on request)',
+      '5% GST and personal travel insurance',
+      'Lunches, dinners, beach club entries & alcoholic beverages',
+      'Water sports, scuba diving, Grande Island or Dudhsagar jeep fees',
+      'Early check-in, late check-out & personal shopping expenses',
+    ],
+    terms: STANDARD_BOOKING_TERMS,
+    guestGuides: [
+      {
+        title: 'Airports (GOI vs GOX)',
+        bullets: [
+          'Mopa (GOX) is ~50–65 mins from Calangute/Baga; Dabolim (GOI) is ~60–75 mins.',
+          'Share your exact flight PNR so your driver tracks arrival delays automatically.',
+        ],
+      },
+      {
+        title: 'Beach & Heritage Dress Code',
+        bullets: [
+          'Modest clothing covering shoulders and knees is required inside Old Goa churches and temples.',
+          'Carry reef-safe sunscreen, sunglasses, and comfortable walking sandals for forts.',
+        ],
+      },
+      {
+        title: 'Peak Season & Check-In',
+        bullets: [
+          'Standard resort check-in is 14:00 hrs and check-out is 11:00 hrs; valid Govt. photo ID required for all adults.',
+          'New Year & long-weekend dates often include mandatory gala dinner supplements.',
+        ],
+      },
+      {
+        title: 'Watersports & Scooter Safety',
+        bullets: [
+          'Always book water sports through licensed, life-jacket-certified beach operators.',
+          'Carry a valid driving licence and wear helmets if renting a two-wheeler.',
+        ],
+      },
+    ],
+  },
+
+  'pkg-kerala-domestic': {
+    packageId: 'pkg-kerala-domestic',
+    refCode: 'DD-QT-2026-5223',
+    travelWindow: 'Customizable · Best Sep – Mar (Green Monsoons Jun – Aug)',
+    paxLabel: '2 Adults (Couple / Family)',
+    paxCount: 2,
+    durationLabel: '5 Nights / 6 Days',
+    hotelName: '4-Star Hill Resorts & Deluxe Alleppey Houseboat',
+    hotelStars: '4 Star',
+    hotelLocation: 'Munnar · Thekkady · Alleppey, Kerala',
+    stayNightsLabel: '5 Nights (2N Munnar · 1N Thekkady · 1N Houseboat · 1N Kochi)',
+    mealPlan: 'Breakfast (BB) · All Meals on Houseboat (AP)',
+    roomConfig: '1 Deluxe Valley/Lake Room + 1 Private Houseboat (2 Pax)',
+    checkInOut: 'Hotel Check-in 13:00 hrs · Houseboat 12:00 – 09:00 hrs',
+    localTaxLabel: 'Park & Boating Fees',
+    tourismDirhamNote: 'Eravikulam National Park & Periyar Lake boat tickets are issued on official forest department slots.',
+    pricePerPersonINR: 22500,
+    totalGroupINR: 45000,
+    taxNote: 'Double sharing · Private AC cab + houseboat · Excl. flights & GST',
+    footerNote: 'Private houseboat includes freshly cooked Kerala lunch, evening tea, dinner & breakfast.',
+    returnNote:
+      'Pickup & drop at Kochi International Airport (COK). Custom extensions to Kovalam, Varkala, or Wayanad available on request.',
+    helplineUAE: '+91 93150 93163',
+    helplineLabel: '24/7 Kerala Tour Helpline',
+    helplineButtonLabel: 'Call Support Desk',
+    days: [
+      {
+        dayNumber: 1,
+        dayTitle: 'Arrival in Kochi & Scenic Drive to Munnar',
+        dateLabel: 'Day 01',
+        subtitle: 'Misty Waterfalls & Tea Hills',
+        summary:
+          'Welcome at Kochi Airport (COK) by your private chauffeur and drive uphill to Munnar (~4 hrs), stopping at Cheeyappara & Valara Waterfalls and emerald spice plantations. Check in to your hillside resort for a quiet evening.',
+        services: [
+          {
+            service: 'COK Airport → Munnar Hill Resort',
+            detail: 'Private AC Sedan · En-route waterfalls · 2 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Transfer',
+          },
+        ],
+      },
+      {
+        dayNumber: 2,
+        dayTitle: 'Munnar Tea Gardens, Lakes & Viewpoints',
+        dateLabel: 'Day 02',
+        subtitle: 'Eravikulam, Mattupetty & Tea Museum',
+        summary:
+          'Spend a crisp mountain day exploring sweeping tea estates, Mattupetty Dam, Echo Point, Kundala Lake, and the Tata Tea Museum, plus Eravikulam National Park (home to the Nilgiri Tahr).',
+        stops: [
+          { name: 'Eravikulam National Park', type: 'Guided visit' },
+          { name: 'Mattupetty Dam', type: 'Photo stop' },
+          { name: 'Echo Point & Kundala Lake', type: 'Photo stop' },
+          { name: 'Munnar Tea Museum', type: 'Guided visit' },
+        ],
+        services: [
+          {
+            service: 'Full-Day Munnar Sightseeing',
+            detail: 'Private AC Chauffeur Sedan · 2 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Tour',
+          },
+        ],
+      },
+      {
+        dayNumber: 3,
+        dayTitle: 'Munnar to Thekkady (Periyar Spice Hills)',
+        dateLabel: 'Day 03',
+        subtitle: 'Spice Plantations & Wildlife Sanctuary',
+        summary:
+          'Descend scenic Cardamom Hills to Thekkady (~3.5 hrs). Tour an aromatic spice garden, enjoy an optional Periyar Lake wildlife cruise, and catch an authentic evening Kathakali or Kalaripayattu performance.',
+        services: [
+          {
+            service: 'Munnar → Thekkady Transfer & Spice Tour',
+            detail: 'Private AC Vehicle · 2 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Transfer',
+          },
+        ],
+      },
+      {
+        dayNumber: 4,
+        dayTitle: 'Thekkady to Alleppey Private Houseboat',
+        dateLabel: 'Day 04',
+        subtitle: 'Lagoon Cruise & All-Meals Stay',
+        summary:
+          'Drive to Alleppey (~4 hrs) and board your private carved teakwood deluxe houseboat at noon. Glide past swaying coconut palms, emerald paddy fields, and quiet backwater villages with freshly prepared Kerala meals on board.',
+        note: 'AC runs 21:00–06:00 hrs in deluxe houseboats (24-hr AC upgrade available on request).',
+        services: [
+          {
+            service: 'Thekkady → Alleppey Boat Jetty',
+            detail: 'Private AC Vehicle · 2 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Transfer',
+          },
+          {
+            service: 'Private Deluxe Houseboat Overnight',
+            detail: 'Lunch, Tea/Snacks, Dinner & Breakfast · 2 Adults',
+            mode: 'Entry',
+            modeLabel: 'All Meals',
+          },
+        ],
+      },
+      {
+        dayNumber: 5,
+        dayTitle: 'Alleppey to Fort Kochi Heritage',
+        dateLabel: 'Day 05',
+        subtitle: 'Chinese Fishing Nets & Old Harbour',
+        summary:
+          'Disembark after breakfast by 09:00 hrs and drive to Kochi (~1.5 hrs). Discover Fort Kochi’s colonial lanes, St. Francis Church, Dutch Palace, Jew Town antique shops, and iconic sunset Chinese Fishing Nets.',
+        stops: [
+          { name: 'Chinese Fishing Nets', type: 'Photo stop' },
+          { name: 'Fort Kochi & St. Francis Church', type: 'Guided visit' },
+          { name: 'Jew Town & Dutch Palace', type: 'Guided visit' },
+        ],
+        services: [
+          {
+            service: 'Alleppey → Kochi Transfer & City Tour',
+            detail: 'Private AC Vehicle · 2 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Tour',
+          },
+        ],
+      },
+      {
+        dayNumber: 6,
+        dayTitle: 'Kochi Shopping & Airport Departure',
+        dateLabel: 'Day 06',
+        subtitle: 'Safe Return Transfer',
+        summary:
+          'Enjoy breakfast at your Kochi hotel, pick up Kerala coffee, banana chips, or Kasavu textiles if time permits, and transfer comfortably to Kochi Airport (COK) for your flight home.',
+        services: [
+          {
+            service: 'Kochi Hotel → COK Airport Transfer',
+            detail: 'Private AC Sedan · 2 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Transfer',
+          },
+        ],
+      },
+    ],
+    inclusions: [
+      '2 nights in 4★ Munnar Hill Resort with daily breakfast',
+      '1 night in 4★ Thekkady Resort with daily breakfast',
+      '1 night in Private Deluxe Alleppey Houseboat (All Meals — AP)',
+      '1 night in 4★ Kochi Hotel with daily breakfast',
+      'Private AC chauffeur sedan for entire tour & COK airport transfers',
+      'All driver allowances, tolls, parking, fuel & hill permits',
+    ],
+    exclusions: [
+      'Return flights or train tickets to Kochi (available on request)',
+      '5% GST and personal travel insurance',
+      'Eravikulam National Park, Periyar boating & Kathakali show tickets',
+      'Lunches & dinners at land hotels (included only on houseboat)',
+      'Ayurvedic spa therapies, tips & personal expenses',
+    ],
+    terms: STANDARD_BOOKING_TERMS,
+    guestGuides: [
+      {
+        title: 'Houseboat Guidelines',
+        bullets: [
+          'Boats anchor around 17:30 hrs per Kerala irrigation rules and resume cruising after morning breakfast.',
+          'Deluxe category includes bedroom AC from 21:00 to 06:00 hrs; Premium/Luxury offers full-time AC.',
+        ],
+      },
+      {
+        title: 'Eravikulam & Periyar Slots',
+        bullets: [
+          'Eravikulam National Park remains closed during Feb–Mar calving season; we swap with Tea Garden viewpoints.',
+          'Carry light rain jackets even in clear months as mountain mist changes quickly.',
+        ],
+      },
+      {
+        title: 'Hill Driving Comfort',
+        bullets: [
+          'Munnar–Thekkady curves are scenic yet winding; keep motion-sickness tablets handy if sensitive.',
+          'Vehicle AC may be paused briefly on steep uphill bends per standard hill-driving practice.',
+        ],
+      },
+      {
+        title: 'Packing & Local Etiquette',
+        bullets: [
+          'Carry comfortable walking shoes for spice gardens and modest attire for temple visits.',
+          'Original Aadhaar / Passport ID is required for every guest at hotel and houseboat check-in.',
+        ],
+      },
+    ],
+  },
+
+  'pkg-rajasthan-domestic': {
+    packageId: 'pkg-rajasthan-domestic',
+    refCode: 'DD-QT-2026-5224',
+    travelWindow: 'Customizable · Best Oct – Mar',
+    paxLabel: '4 Adults (Family / Group)',
+    paxCount: 4,
+    durationLabel: '5 Nights / 6 Days',
+    hotelName: '4-Star Royal Heritage Hotels (Jaipur, Jodhpur, Udaipur)',
+    hotelStars: '4 Star',
+    hotelLocation: 'Jaipur · Jodhpur · Udaipur, Rajasthan',
+    stayNightsLabel: '5 Nights (2N Jaipur · 1N Jodhpur · 2N Udaipur)',
+    mealPlan: 'Bed & Breakfast (BB)',
+    roomConfig: '2 Heritage Deluxe Rooms (4 Pax)',
+    checkInOut: 'Check-in 14:00 hrs · Check-out 11:00 hrs',
+    localTaxLabel: 'Monument Tickets',
+    tourismDirhamNote: 'Fort, palace & Lake Pichola boat tickets payable directly or pre-booked as a curated add-on.',
+    pricePerPersonINR: 24999,
+    totalGroupINR: 99996,
+    taxNote: 'Double sharing · 4★ heritage stays + private cab · Excl. flights & GST',
+    footerNote: 'Custom upgrades available with Jaisalmer Desert Camp or Ranthambore Tiger Safari.',
+    returnNote:
+      'Starts in Jaipur (JAI) and concludes in Udaipur (UDR) — Delhi NCR round-trip Innova/Tempo Traveller option also available.',
+    helplineUAE: '+91 93150 93163',
+    helplineLabel: '24/7 Rajasthan Heritage Helpline',
+    helplineButtonLabel: 'Call Support Desk',
+    days: [
+      {
+        dayNumber: 1,
+        dayTitle: 'Arrival in Jaipur & Evening Bazaar Walk',
+        dateLabel: 'Day 01',
+        subtitle: 'Welcome to the Pink City',
+        summary:
+          'Arrive in Jaipur (airport/railway station) and check into your heritage hotel. In the evening, soak in royal courtyard ambience at Albert Hall Museum or enjoy an optional traditional Rajasthani dinner at Chokhi Dhani.',
+        services: [
+          {
+            service: 'Jaipur Arrival Transfer',
+            detail: 'Private AC Innova / SUV · 4 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Transfer',
+          },
+        ],
+      },
+      {
+        dayNumber: 2,
+        dayTitle: 'Jaipur Forts, Palaces & Pink City Tour',
+        dateLabel: 'Day 02',
+        subtitle: 'Amer Fort, Hawa Mahal & City Palace',
+        summary:
+          'Explore the majestic hill citadel of Amer Fort, photograph Jal Mahal glowing on Man Sagar Lake, visit the royal City Palace, Jantar Mantar astronomical observatory, and the iconic pink facade of Hawa Mahal.',
+        stops: [
+          { name: 'Amer Fort', type: 'Guided visit' },
+          { name: 'Jal Mahal', type: 'Photo stop' },
+          { name: 'Hawa Mahal', type: 'Photo stop' },
+          { name: 'City Palace & Jantar Mantar', type: 'Guided visit' },
+        ],
+        services: [
+          {
+            service: 'Full-Day Jaipur Heritage Tour',
+            detail: 'Private AC Innova / SUV · 4 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Tour',
+          },
+        ],
+      },
+      {
+        dayNumber: 3,
+        dayTitle: 'Jaipur to Jodhpur (The Blue City)',
+        dateLabel: 'Day 03',
+        subtitle: 'Mehrangarh Fort & Jaswant Thada',
+        summary:
+          'Enjoy a scenic highway drive to Jodhpur (~5.5 hrs). Ascend the dramatic hilltop battlements of Mehrangarh Fort overlooking cobalt-blue lanes, visit marble cenotaphs at Jaswant Thada, and browse spices around Clock Tower Market.',
+        services: [
+          {
+            service: 'Jaipur → Jodhpur Drive & Fort Visit',
+            detail: 'Private AC Innova / SUV · 4 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Transfer',
+          },
+        ],
+      },
+      {
+        dayNumber: 4,
+        dayTitle: 'Jodhpur to Udaipur via Ranakpur',
+        dateLabel: 'Day 04',
+        subtitle: 'Marble Temples & City of Lakes',
+        summary:
+          'Travel through the Aravalli hills toward Udaipur (~5 hrs), pausing at the intricately carved 15th-century Ranakpur Jain Temple. Check in to your lakeside heritage property and relax by the shimmering water.',
+        services: [
+          {
+            service: 'Jodhpur → Udaipur via Ranakpur',
+            detail: 'Private AC Innova / SUV · 4 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Transfer',
+          },
+        ],
+      },
+      {
+        dayNumber: 5,
+        dayTitle: 'Udaipur Palaces & Lake Pichola Sunset Boat',
+        dateLabel: 'Day 05',
+        subtitle: 'City Palace, Saheliyon-ki-Bari & Boat Ride',
+        summary:
+          'Tour Udaipur’s grand City Palace complex, Jagdish Temple, and lotus gardens of Saheliyon-ki-Bari. Cap off the day with a serene twilight boat ride on Lake Pichola framing Lake Palace and Jag Mandir.',
+        stops: [
+          { name: 'Udaipur City Palace', type: 'Guided visit' },
+          { name: 'Jagdish Temple', type: 'Photo stop' },
+          { name: 'Saheliyon-ki-Bari', type: 'Guided visit' },
+          { name: 'Lake Pichola Boat Ride', type: 'Guided visit' },
+        ],
+        services: [
+          {
+            service: 'Full-Day Udaipur City Tour',
+            detail: 'Private AC Innova / SUV · 4 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Tour',
+          },
+          {
+            service: 'Lake Pichola Sunset Boat Ride',
+            detail: 'Shared Heritage Boat Pass · 4 Adults',
+            mode: 'Entry',
+            modeLabel: 'Entry Included',
+          },
+        ],
+      },
+      {
+        dayNumber: 6,
+        dayTitle: 'Udaipur Leisure & Departure Transfer',
+        dateLabel: 'Day 06',
+        subtitle: 'Royal Farewell',
+        summary:
+          'Enjoy a relaxed breakfast overlooking the Aravalli skyline before your private drop-off at Udaipur Airport (UDR) or railway station with unforgettable memories of royal Rajasthan.',
+        services: [
+          {
+            service: 'Udaipur Hotel → UDR Airport / Station',
+            detail: 'Private AC Innova / SUV · 4 Adults',
+            mode: 'Private',
+            modeLabel: 'Private Transfer',
+          },
+        ],
+      },
+    ],
+    inclusions: [
+      '2 nights in 4★ Jaipur Heritage Hotel with daily breakfast',
+      '1 night in 4★ Jodhpur Heritage Hotel with daily breakfast',
+      '2 nights in 4★ Udaipur Heritage Hotel with daily breakfast',
+      'Private AC Innova / SUV for all intercity drives & sightseeing',
+      'Lake Pichola sunset shared boat ride pass in Udaipur',
+      'Driver allowances, highway tolls, state taxes & parking charges',
+    ],
+    exclusions: [
+      'Return flights or train tickets (Delhi NCR cab upgrade available)',
+      '5% GST and personal travel insurance',
+      'Monument entry fees, Amer Fort jeep/elephant ride & camera fees',
+      'Chokhi Dhani dinner, lunches & personal heritage experiences',
+      'Government-licensed tour guide fees & personal tips',
+    ],
+    terms: STANDARD_BOOKING_TERMS,
+    guestGuides: [
+      {
+        title: 'Best Weather & Packing',
+        bullets: [
+          'Days from Nov–Feb are pleasant for forts; mornings & evenings get crisp — pack a light jacket or shawl.',
+          'Carry hats, sunscreen, and cushioned walking shoes for cobbled palace courtyards.',
+        ],
+      },
+      {
+        title: 'Ranakpur Temple Protocol',
+        bullets: [
+          'Visitor entry opens after noon (12:00–17:00 hrs); leather items like belts/wallets must stay outside.',
+          'Modest clothing covering shoulders and knees is required inside all temples.',
+        ],
+      },
+      {
+        title: 'Shopping & Guides',
+        bullets: [
+          'Always hire government-licensed guides at fort ticket counters for authentic history.',
+          'Compare block-printed textiles, silver jewellery, and handicrafts calmly before purchase.',
+        ],
+      },
+      {
+        title: 'Highway Buffers',
+        bullets: [
+          'Plan departures by 09:00 hrs on Jaipur–Jodhpur and Jodhpur–Udaipur legs to reach before dusk.',
+          'Keep original Govt. photo ID handy for all hotel and heritage property check-ins.',
+        ],
+      },
+    ],
+  },
 };

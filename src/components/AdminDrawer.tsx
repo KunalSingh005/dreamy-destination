@@ -34,11 +34,13 @@ import {
   buildWhatsAppHref,
   detectInquiryLanguage,
 } from '../utils/whatsappReply';
+import { LocationAutocomplete } from './LocationAutocomplete';
 
 interface AdminDrawerProps {
   open: boolean;
   adminEmail?: string | null;
   packagesEmptyInDb?: boolean;
+  missingStarterCount?: number;
   seedingPackages?: boolean;
   inquiries: CustomerInquiry[];
   packages: TourPackage[];
@@ -46,6 +48,7 @@ interface AdminDrawerProps {
   onClose: () => void;
   onLogout: () => void;
   onSeedPackages?: () => void;
+  onSyncMissingPackages?: () => void;
   onUpdateInquiryStatus: (id: string, status: InquiryStatus) => void;
   onDeleteInquiry: (id: string) => void;
   onUpdatePackage: (updated: TourPackage) => void;
@@ -74,6 +77,7 @@ export function AdminDrawer({
   open,
   adminEmail,
   packagesEmptyInDb = false,
+  missingStarterCount = 0,
   seedingPackages = false,
   inquiries,
   packages,
@@ -81,6 +85,7 @@ export function AdminDrawer({
   onClose,
   onLogout,
   onSeedPackages,
+  onSyncMissingPackages,
   onUpdateInquiryStatus,
   onDeleteInquiry,
   onUpdatePackage,
@@ -652,8 +657,8 @@ export function AdminDrawer({
                     <p className="text-xs text-[#64748B]">
                       All edits save to cloud database and update the live website.
                     </p>
-                    <div className="flex items-center gap-2">
-                      {packagesEmptyInDb && onSeedPackages && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {packagesEmptyInDb && onSeedPackages ? (
                         <button
                           type="button"
                           disabled={seedingPackages}
@@ -663,7 +668,17 @@ export function AdminDrawer({
                           <Database className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
                           {seedingPackages ? 'Saving…' : 'Sync Starter Packages'}
                         </button>
-                      )}
+                      ) : missingStarterCount > 0 && onSyncMissingPackages ? (
+                        <button
+                          type="button"
+                          disabled={seedingPackages}
+                          onClick={onSyncMissingPackages}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 text-xs font-semibold text-[#0B192C] whitespace-nowrap shrink-0 hover:bg-[#F5E9C8] disabled:opacity-60"
+                        >
+                          <Database className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
+                          {seedingPackages ? 'Syncing…' : `Sync ${missingStarterCount} New Domestic`}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => {
@@ -709,13 +724,13 @@ export function AdminDrawer({
                           >
                             Destination
                           </label>
-                          <input
+                          <LocationAutocomplete
                             id="new-pkg-dest"
-                            type="text"
                             value={newDestination}
-                            onChange={(e) => setNewDestination(e.target.value)}
-                            placeholder="e.g. North & South Goa"
-                            className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                            onChange={setNewDestination}
+                            placeholder="DEL, PUN, Goa, Kerala, Dubai..."
+                            ariaLabel="Package destination"
+                            variant="compact"
                           />
                         </div>
                       </div>
@@ -856,12 +871,13 @@ export function AdminDrawer({
                                 >
                                   Destination
                                 </label>
-                                <input
+                                <LocationAutocomplete
                                   id={`pkg-dest-${pkg.id}`}
-                                  type="text"
                                   value={draftDestination}
-                                  onChange={(e) => setDraftDestination(e.target.value)}
-                                  className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                  onChange={setDraftDestination}
+                                  placeholder="DEL, PUN, Goa, Kerala, Dubai..."
+                                  ariaLabel="Edit package destination"
+                                  variant="compact"
                                 />
                               </div>
                             </div>

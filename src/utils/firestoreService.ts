@@ -117,7 +117,7 @@ export async function seedStarterPackages(): Promise<TourPackage[]> {
   const path = 'packages';
   try {
     const batch = writeBatch(db);
-    const items = INITIAL_PACKAGES.slice(0, 10);
+    const items = INITIAL_PACKAGES.slice(0, 15);
     for (const pkg of items) {
       const clean = sanitizePackagePayload(pkg);
       const ref = doc(db, path, clean.id);
@@ -129,6 +129,33 @@ export async function seedStarterPackages(): Promise<TourPackage[]> {
     }
     await batch.commit();
     return items;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function syncMissingStarterPackages(
+  existingIds: string[]
+): Promise<TourPackage[]> {
+  const existingSet = new Set(existingIds);
+  const missing = INITIAL_PACKAGES.filter((pkg) => !existingSet.has(pkg.id));
+  if (missing.length === 0) return [];
+  const path = 'packages';
+  try {
+    const batch = writeBatch(db);
+    const created: TourPackage[] = [];
+    for (const pkg of missing) {
+      const clean = sanitizePackagePayload(pkg);
+      const ref = doc(db, path, clean.id);
+      batch.set(ref, {
+        ...clean,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      created.push(clean);
+    }
+    await batch.commit();
+    return created;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

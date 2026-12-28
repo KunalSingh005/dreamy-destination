@@ -46,9 +46,9 @@ describe('normalizePackageDisplay', () => {
   });
 });
 
-describe('all 6 tour packages have complete premium quotations', () => {
+describe('all 9 tour packages (incl. 4 Domestic) have complete premium quotations', () => {
   it('provides full detail records, WhatsApp messages, pricing & safe PDF filenames for every starter package', () => {
-    assert.equal(INITIAL_PACKAGES.length, 6);
+    assert.equal(INITIAL_PACKAGES.length, 9);
     for (const pkg of INITIAL_PACKAGES) {
       const detail = PACKAGE_DETAILS[pkg.id];
       assert.ok(detail, `missing PACKAGE_DETAILS for ${pkg.id}`);

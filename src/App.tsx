@@ -30,6 +30,7 @@ import {
   fetchUserInquiries,
   saveUserChecklist,
   seedStarterPackages,
+  syncMissingStarterPackages,
   updateBookingStatusAtomic,
   updateInquiryStatusDoc,
   updatePackageDoc,
@@ -57,6 +58,7 @@ export default function App() {
 
   const [packages, setPackages] = useState<TourPackage[]>(INITIAL_PACKAGES);
   const [packagesEmptyInDb, setPackagesEmptyInDb] = useState(false);
+  const [syncedDbPackageIds, setSyncedDbPackageIds] = useState<string[]>([]);
   const [seedingPackages, setSeedingPackages] = useState(false);
 
   const [adminInquiries, setAdminInquiries] = useState<CustomerInquiry[]>([]);
@@ -73,6 +75,7 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalService, setModalService] = useState<ServiceType>('Visa Consultancy');
   const [modalCountryId, setModalCountryId] = useState<string>('dubai');
+  const [modalDestinationLabel, setModalDestinationLabel] = useState<string | null>(null);
   const [modalPackage, setModalPackage] = useState<TourPackage | null>(null);
   const [detailPackage, setDetailPackage] = useState<TourPackage | null>(null);
 
@@ -105,9 +108,22 @@ export default function App() {
         const remote = await fetchPublicPackages();
         if (!active) return;
         if (remote.length > 0) {
-          setPackages(remote);
+          const remoteIds = new Set(remote.map((p) => p.id));
+          setSyncedDbPackageIds(Array.from(remoteIds));
+          // Show newly added Domestic starter packages immediately even before Admin clicks Sync
+          const newDomesticIds = [
+            'pkg-goa-domestic',
+            'pkg-kerala-domestic',
+            'pkg-rajasthan-domestic',
+          ];
+          const hasAnyNewDomestic = newDomesticIds.some((id) => remoteIds.has(id));
+          const extraDomestic = hasAnyNewDomestic
+            ? []
+            : INITIAL_PACKAGES.filter((p) => newDomesticIds.includes(p.id));
+          setPackages([...remote, ...extraDomestic]);
           setPackagesEmptyInDb(false);
         } else {
+          setSyncedDbPackageIds([]);
           setPackages(INITIAL_PACKAGES);
           setPackagesEmptyInDb(true);
         }
@@ -229,10 +245,15 @@ export default function App() {
   }, [user, handleOpenAuth]);
 
   const handleOpenInquiry = useCallback(
-    (service: ServiceType = 'Visa Consultancy', destinationId: string = 'dubai') => {
+    (
+      service: ServiceType = 'Visa Consultancy',
+      destinationId: string = 'dubai',
+      customDestination?: string
+    ) => {
       setModalPackage(null);
       setModalService(service);
       setModalCountryId(destinationId);
+      setModalDestinationLabel(customDestination ?? null);
       setModalOpen(true);
     },
     []
@@ -240,6 +261,7 @@ export default function App() {
 
   const handleEnquirePackage = useCallback((pkg: TourPackage) => {
     setModalPackage(pkg);
+    setModalDestinationLabel(null);
     setModalService('Tour Packages');
     setModalOpen(true);
   }, []);
@@ -386,12 +408,37 @@ export default function App() {
     try {
       const seeded = await seedStarterPackages();
       setPackages(seeded);
+      setSyncedDbPackageIds(seeded.map((p) => p.id));
       setPackagesEmptyInDb(false);
       showToast('Starter tour packages synced to cloud database.');
     } finally {
       setSeedingPackages(false);
     }
   }, [isAdmin, showToast]);
+
+  const handleSyncMissingPackages = useCallback(async () => {
+    if (!isAdmin) return;
+    setSeedingPackages(true);
+    try {
+      const created = await syncMissingStarterPackages(syncedDbPackageIds);
+      if (created.length > 0) {
+        setSyncedDbPackageIds((prev) => Array.from(new Set([...prev, ...created.map((c) => c.id)])));
+        setPackages((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [...prev, ...created.filter((c) => !seen.has(c.id))];
+        });
+        showToast(`Synced ${created.length} new domestic package(s) to cloud database.`);
+      }
+    } finally {
+      setSeedingPackages(false);
+    }
+  }, [isAdmin, syncedDbPackageIds, showToast]);
+
+  const missingStarterCount = useMemo(() => {
+    if (packagesEmptyInDb) return 0;
+    const syncedSet = new Set(syncedDbPackageIds);
+    return INITIAL_PACKAGES.filter((p) => !syncedSet.has(p.id)).length;
+  }, [packagesEmptyInDb, syncedDbPackageIds]);
 
   const handleUpdatePackage = useCallback(
     async (updated: TourPackage) => {
@@ -566,6 +613,7 @@ export default function App() {
           userName={user?.displayName}
           initialService={modalService}
           initialCountryId={modalCountryId}
+          initialDestinationLabel={modalDestinationLabel}
           initialPackage={modalPackage}
           existingBookingIds={allKnownBookingIds}
           onClose={() => setModalOpen(false)}
@@ -616,6 +664,7 @@ export default function App() {
             open={adminOpen}
             adminEmail={user?.email}
             packagesEmptyInDb={packagesEmptyInDb}
+            missingStarterCount={missingStarterCount}
             seedingPackages={seedingPackages}
             inquiries={adminInquiries}
             packages={packages}
@@ -623,6 +672,7 @@ export default function App() {
             onClose={() => setAdminOpen(false)}
             onLogout={() => void handleLogout()}
             onSeedPackages={() => void handleSeedPackages()}
+            onSyncMissingPackages={() => void handleSyncMissingPackages()}
             onUpdateInquiryStatus={(id, status) => void handleUpdateInquiryStatus(id, status)}
             onDeleteInquiry={(id) => void handleDeleteInquiry(id)}
             onUpdatePackage={(pkg) => void handleUpdatePackage(pkg)}

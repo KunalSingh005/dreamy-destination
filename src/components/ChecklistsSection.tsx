@@ -1,8 +1,9 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Check, FileCheck2, Search, X } from 'lucide-react';
+import { ArrowRight, Check, FileCheck2, X } from 'lucide-react';
 import { COUNTRIES, CountryVisa, RegionFilter } from '../data/visaData';
 import { computeChecklistProgress, filterCountries, formatINR } from '../utils/bookingLogic';
+import { LocationAutocomplete } from './LocationAutocomplete';
 import { SafeImage } from './SafeImage';
 import { EditorialReveal } from './EditorialReveal';
 
@@ -92,21 +93,24 @@ export function ChecklistsSection({
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:justify-end">
-            <div className="relative">
+            <div className="relative z-20 sm:w-56">
               <label htmlFor="checklist-search" className="sr-only">
                 Search country visa checklist
               </label>
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
-                aria-hidden="true"
-              />
-              <input
+              <LocationAutocomplete
                 id="checklist-search"
-                type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search country..."
-                className="h-11 w-full rounded-md border border-[#CBD5E1] bg-white pl-9 pr-4 text-sm text-[#0B192C] placeholder:text-[#94A3B8] focus:border-[#0B192C] focus:outline-none sm:w-48"
+                onChange={setQuery}
+                onSelect={(loc) => {
+                  const matched = COUNTRIES.find((c) => c.id === loc.countryVisaId);
+                  setRegion('All');
+                  setQuery(matched ? matched.name : loc.label);
+                }}
+                placeholder="Country, city or code..."
+                ariaLabel="Search country visa checklist"
+                visaOnly
+                variant="search"
+                limit={8}
               />
             </div>
 
@@ -146,6 +150,7 @@ export function ChecklistsSection({
             <p className="font-display text-xl text-[#0B192C]">No destinations match “{query}”</p>
             <p className="mt-2 text-sm text-[#475569]">
               Try Switzerland, France, Dubai, USA, UK, Australia, Singapore, Maldives, Bali, or Japan.
+              For India domestic trips (Goa, Kashmir, Kerala, Rajasthan), no visa is required.
             </p>
             <button
               type="button"

@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, ChevronDown, MessageCircle } from 'lucide-react';
-import { BRAND, COUNTRIES, HERO_IMAGE, ServiceType } from '../data/visaData';
+import { BRAND, HERO_IMAGE, ServiceType } from '../data/visaData';
+import { TravelLocation } from '../data/locations';
+import { findLocationByLabelOrId } from '../utils/locationSearch';
+import { LocationAutocomplete } from './LocationAutocomplete';
 import { SafeImage } from './SafeImage';
 
 interface HeroSectionProps {
-  onStartInquiry: (service: ServiceType, destinationId: string) => void;
+  onStartInquiry: (service: ServiceType, destinationId: string, customDestination?: string) => void;
 }
 
 const SMOOTH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -20,8 +23,11 @@ const HERO_SERVICES: ServiceType[] = [
 ];
 
 export function HeroSection({ onStartInquiry }: HeroSectionProps) {
-  const [selectedService, setSelectedService] = useState<ServiceType>('Visa Consultancy');
-  const [selectedDestId, setSelectedDestId] = useState<string>('dubai');
+  const [selectedService, setSelectedService] = useState<ServiceType>('Tour Packages');
+  const [destInput, setDestInput] = useState<string>('Dubai, UAE');
+  const [selectedLocation, setSelectedLocation] = useState<TravelLocation | null>(
+    () => findLocationByLabelOrId('dubai') ?? null
+  );
   const sectionRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -31,7 +37,17 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onStartInquiry(selectedService, selectedDestId);
+    const trimmed = destInput.trim();
+    const matched = selectedLocation?.label.toLowerCase() === trimmed.toLowerCase()
+      ? selectedLocation
+      : findLocationByLabelOrId(trimmed);
+    const destId = matched?.countryVisaId ?? 'dubai';
+    const isDomestic = matched?.scope === 'Domestic' || (!matched && trimmed.length > 0);
+    const effectiveService =
+      selectedService === 'Visa Consultancy' && isDomestic && !matched?.countryVisaId
+        ? 'Tour Packages'
+        : selectedService;
+    onStartInquiry(effectiveService, destId, trimmed || matched?.label);
   };
 
   return (
@@ -73,9 +89,9 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
                 transition={{ duration: 0.38, delay: 0.08, ease: SMOOTH_EASE }}
                 className="mt-5 max-w-[54ch] text-base leading-relaxed text-[#475569]"
               >
-                From Delhi to Europe, Dubai, Maldives, Bali, and Japan—we simplify travel planning
-                with personalized visa consultancy, curated tour packages, tickets, transfers, and
-                embassy-approved insurance.
+                From Delhi across India & worldwide—Kashmir, Goa, Kerala, Rajasthan, Europe,
+                Dubai, Maldives, Bali, and Japan—we plan domestic & international holidays, visas,
+                flights, transfers, and travel insurance.
               </motion.p>
             </div>
 
@@ -84,12 +100,12 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.12, ease: SMOOTH_EASE }}
-              className="card-elevate-luxury relative mt-7 overflow-hidden rounded-lg border border-[#E2E7EF] bg-white p-5 sm:p-6"
+              className="card-elevate-luxury relative z-20 mt-7 overflow-visible rounded-lg border border-[#E2E7EF] bg-white p-5 sm:p-6"
               aria-label="Quick travel inquiry starter"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#C89B3C] via-[#E5C158] to-transparent"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] rounded-t-lg bg-gradient-to-r from-[#C89B3C] via-[#E5C158] to-transparent"
               />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -124,26 +140,23 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
                     htmlFor="hero-dest"
                     className="mb-1.5 block text-xs font-medium text-[#475569]"
                   >
-                    Destination
+                    Destination (India or Abroad)
                   </label>
-                  <div className="relative">
-                    <select
-                      id="hero-dest"
-                      value={selectedDestId}
-                      onChange={(e) => setSelectedDestId(e.target.value)}
-                      className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm font-medium text-[#0B192C] transition-colors hover:border-[#C89B3C] focus:border-[#0B192C] focus:outline-none"
-                    >
-                      {COUNTRIES.map((country) => (
-                        <option key={country.id} value={country.id}>
-                          {country.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
-                      aria-hidden="true"
-                    />
-                  </div>
+                  <LocationAutocomplete
+                    id="hero-dest"
+                    value={destInput}
+                    onChange={(nextVal) => {
+                      setDestInput(nextVal);
+                      setSelectedLocation(null);
+                    }}
+                    onSelect={(loc) => {
+                      setSelectedLocation(loc);
+                      setDestInput(loc.label);
+                    }}
+                    placeholder="DEL, PUN, Goa, Dubai..."
+                    ariaLabel="Search domestic or international destination"
+                    visaOnly={selectedService === 'Visa Consultancy'}
+                  />
                 </div>
               </div>
 
@@ -161,7 +174,9 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
 
                 <a
                   href={`https://wa.me/${BRAND.whatsappNumber}?text=${encodeURIComponent(
-                    `Hello Dreamy Destination! I am interested in ${selectedService}.`
+                    `Hello Dreamy Destination! I am interested in ${selectedService}${
+                      destInput.trim() ? ` for ${destInput.trim()}` : ''
+                    }.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -204,10 +219,11 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
               <div className="flex flex-col gap-2 border-t border-[#E5C158]/45 pt-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
                 <div>
                   <p className="text-xs font-medium text-[#E5C158]">
-                    Delhi · Global Travel Desk
+                    Delhi · Domestic & Global Travel Desk
                   </p>
-                  <p className="mt-0.5 font-display text-base font-medium tracking-tight text-white sm:text-lg">
-                    Europe · Dubai · Maldives · Bali · Japan
+                  <p className="mt-0.5 font-display text-[15px] font-medium leading-snug tracking-tight text-white sm:text-base">
+                    Kashmir · Goa · Kerala · Rajasthan
+                    <span className="block text-white/90">Dubai · Europe · Maldives · Japan</span>
                   </p>
                 </div>
                 <p className="font-mono text-[11px] tabular-nums text-white/85 whitespace-nowrap shrink-0">
@@ -228,13 +244,13 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
             <p className="font-display text-3xl font-medium tracking-tight text-[#0B192C] tabular-nums">
               6 services
             </p>
-            <p className="mt-1 text-sm text-[#475569]">Visas, tours, flights, rail, cabs & insurance</p>
+            <p className="mt-1 text-sm text-[#475569]">Domestic & global tours, visas, flights & cabs</p>
           </div>
           <div className="lg:border-l lg:border-[#E2E7EF] lg:pl-8">
             <p className="font-display text-3xl font-medium tracking-tight text-[#0B192C] tabular-nums">
-              14 destinations
+              India + 14
             </p>
-            <p className="mt-1 text-sm text-[#475569]">Europe, UK, USA, Asia & Pacific covered</p>
+            <p className="mt-1 text-sm text-[#475569]">All-India circuits & worldwide visa desks</p>
           </div>
           <div className="lg:border-l lg:border-[#E2E7EF] lg:pl-8">
             <p className="font-display text-3xl font-medium tracking-tight text-[#0B192C] tabular-nums">
