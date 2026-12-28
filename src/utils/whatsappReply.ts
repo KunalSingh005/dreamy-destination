@@ -7,6 +7,8 @@ import {
   TourPackage,
 } from '../data/visaData';
 import { formatINR } from './bookingLogic';
+import { PACKAGE_DETAILS } from '../data/packageDetails';
+import { normalizePackageDisplay } from './packageQuote';
 
 export type ReplyLanguage = 'en' | 'hinglish';
 
@@ -322,16 +324,25 @@ function summarizePackageAnswer(
   inq: CustomerInquiry,
   lang: ReplyLanguage
 ): string[] {
+  const detail = PACKAGE_DETAILS[pkg.id];
+  const normalized = normalizePackageDisplay(pkg, detail);
   const pax = Math.max(1, inq.travelers || 1);
   const approxTotal = pkg.priceINR * pax;
-  const highlights = pkg.highlights.slice(0, 3).map((h) => `• ${h}`);
+  const highlights = normalized.highlights.slice(0, 3).map((h) => `• ${h}`);
+  const useAed = Boolean(detail?.pricePerPersonAED) && pkg.priceINR === 44850;
+  const priceLine = useAed
+    ? `AED ${detail!.pricePerPersonAED!.toLocaleString('en-IN')} / person (${detail!.taxNote})`
+    : `${formatINR(pkg.priceINR)} / person (${pkg.priceNote})`;
+  const totalLine = useAed
+    ? `AED ${(detail!.pricePerPersonAED! * pax).toLocaleString('en-IN')} (excl. GST)`
+    : formatINR(approxTotal);
 
   if (lang === 'hinglish') {
     return [
-      `*Recommended Package — ${pkg.title}:*`,
-      `• Duration: ${pkg.duration}`,
-      `• Starting Price: *${formatINR(pkg.priceINR)} / person* (${pkg.priceNote})`,
-      ...(pax > 1 ? [`• Approx. for ${pax} travelers: *${formatINR(approxTotal)}*`] : []),
+      `*Recommended Package — ${normalized.title}:*`,
+      `• Duration: ${normalized.durationLabel}`,
+      `• Starting Price: *${priceLine}*`,
+      ...(pax > 1 ? [`• Approx. for ${pax} travelers: *${totalLine}*`] : []),
       '',
       '*Highlights:*',
       ...highlights,
@@ -341,10 +352,10 @@ function summarizePackageAnswer(
   }
 
   return [
-    `*Recommended Package — ${pkg.title}:*`,
-    `• Duration: ${pkg.duration}`,
-    `• Starting Price: *${formatINR(pkg.priceINR)} / person* (${pkg.priceNote})`,
-    ...(pax > 1 ? [`• Approx. for ${pax} travelers: *${formatINR(approxTotal)}*`] : []),
+    `*Recommended Package — ${normalized.title}:*`,
+    `• Duration: ${normalized.durationLabel}`,
+    `• Starting Price: *${priceLine}*`,
+    ...(pax > 1 ? [`• Approx. for ${pax} travelers: *${totalLine}*`] : []),
     '',
     '*Highlights:*',
     ...highlights,

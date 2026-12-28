@@ -6,7 +6,9 @@ import {
   Calendar,
   Check,
   Clock,
+  Download,
   FileText,
+  Loader2,
   MapPin,
   MessageCircle,
   Phone,
@@ -18,6 +20,11 @@ import { BRAND, TourPackage } from '../data/visaData';
 import { PackageDetailInfo } from '../data/packageDetails';
 import { SafeImage } from './SafeImage';
 import { buildWhatsAppHref } from '../utils/whatsappReply';
+import {
+  buildPackageWhatsAppMessage,
+  normalizePackageDisplay,
+} from '../utils/packageQuote';
+import { generatePackageQuotePdf } from '../utils/packagePdf';
 
 interface PackageDetailModalProps {
   pkg: TourPackage | null;
@@ -42,12 +49,14 @@ export function PackageDetailModal({
   onEnquire,
 }: PackageDetailModalProps) {
   const [tab, setTab] = useState<DetailTab>('itinerary');
+  const [pdfState, setPdfState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
 
   const isOpen = Boolean(pkg && detail);
 
   useEffect(() => {
     if (!isOpen) return;
     setTab('itinerary');
+    setPdfState('idle');
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
@@ -60,15 +69,25 @@ export function PackageDetailModal({
     };
   }, [isOpen, onClose]);
 
+  const normalized = pkg && detail ? normalizePackageDisplay(pkg, detail) : null;
+
   const waHref =
     pkg && detail
-      ? buildWhatsAppHref(
-          BRAND.whatsappNumber,
-          `Hello ${BRAND.name}, I would like to book / customize the ${pkg.title} (Ref: ${detail.refCode}, ${detail.durationLabel}, ${detail.travelWindow}, ${detail.paxLabel}${
-            detail.pricePerPersonAED ? `, quoted AED ${detail.pricePerPersonAED.toLocaleString('en-IN')}/person excl. GST` : ''
-          }).`
-        )
+      ? buildWhatsAppHref(BRAND.whatsappNumber, buildPackageWhatsAppMessage(pkg, detail))
       : '#';
+
+  const handleDownloadPdf = async () => {
+    if (!pkg || !detail || pdfState === 'loading') return;
+    setPdfState('loading');
+    try {
+      await generatePackageQuotePdf(pkg, detail);
+      setPdfState('done');
+      window.setTimeout(() => setPdfState('idle'), 2800);
+    } catch {
+      setPdfState('error');
+      window.setTimeout(() => setPdfState('idle'), 3000);
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -101,8 +120,8 @@ export function PackageDetailModal({
                 <>
                   <SafeImage
                     src={pkg.image}
-                    alt={pkg.title}
-                    fallbackTitle={pkg.destination}
+                    alt={normalized?.title || pkg.title}
+                    fallbackTitle={normalized?.destination || pkg.destination}
                     className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
                   />
                   <div
@@ -121,9 +140,7 @@ export function PackageDetailModal({
                     id="pkg-detail-title"
                     className="mt-1 font-display text-2xl font-medium tracking-tight text-white sm:text-[1.75rem]"
                   >
-                    {pkg.id === 'pkg-dubai-luxury' && pkg.title === 'Dubai Skyline & Desert Retreat'
-                      ? 'Dubai Bur Dubai 5N/6D Tour Package'
-                      : pkg.title}
+                    {normalized?.title || pkg.title}
                   </h2>
                   <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-white/85">
                     <span className="inline-flex items-center gap-1.5">
@@ -159,7 +176,7 @@ export function PackageDetailModal({
                     </p>
                     <p className="text-xs text-white/80">{detail.taxNote}</p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-left sm:text-right">
                     <p className="font-sans text-xl font-semibold tabular-nums text-white">
                       AED {detail.pricePerPersonAED.toLocaleString('en-IN')}{' '}
                       <span className="text-xs font-normal text-white/75">/ person</span>
@@ -440,16 +457,45 @@ export function PackageDetailModal({
             </div>
 
             {/* Footer Actions */}
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E2E7EF] bg-[#F8F9FB] px-5 py-3.5 sm:px-7">
+            <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E7EF] bg-[#F8F9FB] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
               <p className="text-[11px] text-[#64748B]">
                 Peak New Year rates &amp; rooms subject to availability at confirmation.
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  disabled={pdfState === 'loading'}
+                  className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-70 sm:px-3.5 ${
+                    pdfState === 'done'
+                      ? 'border-[#15803D] bg-[#ECF7F0] text-[#166534]'
+                      : pdfState === 'error'
+                        ? 'border-red-300 bg-red-50 text-red-700'
+                        : 'border-[#C5D0DF] bg-white text-[#0B192C] hover:border-[#0B192C]'
+                  }`}
+                >
+                  {pdfState === 'loading' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0B192C]" aria-hidden="true" />
+                  ) : pdfState === 'done' ? (
+                    <Check className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5 text-[#0B192C]" aria-hidden="true" />
+                  )}
+                  <span className="whitespace-nowrap">
+                    {pdfState === 'loading'
+                      ? 'Preparing PDF...'
+                      : pdfState === 'done'
+                        ? 'PDF Downloaded'
+                        : pdfState === 'error'
+                          ? 'Retry PDF'
+                          : 'Download PDF'}
+                  </span>
+                </button>
                 <a
                   href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3.5 py-2 text-xs font-semibold text-[#0B192C] hover:bg-[#F5E9C8]"
+                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 py-2 text-xs font-semibold text-[#0B192C] whitespace-nowrap hover:bg-[#F5E9C8] sm:px-3.5"
                 >
                   <MessageCircle className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
                   WhatsApp Quote
@@ -461,7 +507,7 @@ export function PackageDetailModal({
                     onClose();
                     onEnquire(selected);
                   }}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#142B47]"
+                  className="col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-[#0B192C] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap hover:bg-[#142B47] sm:col-span-1"
                 >
                   <span>Enquire Now</span>
                   <ArrowRight className="h-3.5 w-3.5 text-[#E5C158]" aria-hidden="true" />

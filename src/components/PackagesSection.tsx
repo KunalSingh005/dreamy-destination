@@ -4,6 +4,7 @@ import { ArrowRight, Check, FileText } from 'lucide-react';
 import { PackageCategory, TourPackage } from '../data/visaData';
 import { PACKAGE_DETAILS } from '../data/packageDetails';
 import { filterPackages, formatINR } from '../utils/bookingLogic';
+import { normalizePackageDisplay } from '../utils/packageQuote';
 import { SafeImage } from './SafeImage';
 import { EditorialReveal } from './EditorialReveal';
 
@@ -83,20 +84,10 @@ export function PackagesSection({
         >
           {visible.map((pkg) => {
             const detail = PACKAGE_DETAILS[pkg.id];
-            const isLegacyDubai =
-              pkg.id === 'pkg-dubai-luxury' &&
-              pkg.title === 'Dubai Skyline & Desert Retreat';
-            const displayTitle = isLegacyDubai
-              ? 'Dubai Bur Dubai 5N/6D Tour Package'
-              : pkg.title;
-            const displayDestination = isLegacyDubai ? 'Dubai · Bur Dubai' : pkg.destination;
-            const displayHighlights = isLegacyDubai
-              ? [
-                  'CITYMAX Bur Dubai (3★ · Daily Breakfast)',
-                  'Falcon Dhow Cruise, City Tour & Burj Khalifa',
-                  'Desert Safari BBQ, Miracle Garden & Global Village',
-                ]
-              : pkg.highlights;
+            const normalized = normalizePackageDisplay(pkg, detail);
+            const displayTitle = normalized.title;
+            const displayDestination = normalized.destination;
+            const displayHighlights = normalized.highlights;
             const displayPrice = detail?.pricePerPersonAED
               ? `AED ${detail.pricePerPersonAED.toLocaleString('en-IN')}`
               : formatINR(pkg.priceINR);
