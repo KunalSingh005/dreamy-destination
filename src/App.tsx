@@ -11,6 +11,7 @@ import {
   VisaApplicationStatus,
   VisaBooking,
 } from './data/visaData';
+import { PACKAGE_DETAILS } from './data/packageDetails';
 import { generateTrackingId } from './utils/bookingLogic';
 import { loadChecklistState, saveChecklistState } from './utils/storage';
 import { useAuth } from './context/AuthContext';
@@ -42,6 +43,7 @@ import { JourneyScrollytelling } from './components/JourneyScrollytelling';
 import { TrackerSection } from './components/TrackerSection';
 import { OfficesAndTrustSection } from './components/OfficesAndTrustSection';
 import { InquiryModal } from './components/InquiryModal';
+import { PackageDetailModal } from './components/PackageDetailModal';
 import { AdminDrawer } from './components/AdminDrawer';
 import { AuthModal, AuthModalMode } from './components/AuthModal';
 import { MyTripsDrawer } from './components/MyTripsDrawer';
@@ -72,6 +74,7 @@ export default function App() {
   const [modalService, setModalService] = useState<ServiceType>('Visa Consultancy');
   const [modalCountryId, setModalCountryId] = useState<string>('dubai');
   const [modalPackage, setModalPackage] = useState<TourPackage | null>(null);
+  const [detailPackage, setDetailPackage] = useState<TourPackage | null>(null);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('customer');
@@ -510,7 +513,11 @@ export default function App() {
 
           <ServicesSection onStartInquiry={handleOpenInquiry} />
 
-          <PackagesSection packages={packages} onEnquirePackage={handleEnquirePackage} />
+          <PackagesSection
+            packages={packages}
+            onEnquirePackage={handleEnquirePackage}
+            onViewDetails={(pkg) => setDetailPackage(pkg)}
+          />
 
           <ChecklistsSection
             checklistState={checklistState}
@@ -560,6 +567,13 @@ export default function App() {
           onConfirmBooking={handleConfirmBooking}
           onCreateInquiry={handleCreateInquiry}
           onTrackCreatedId={handleTrackCreatedId}
+        />
+
+        <PackageDetailModal
+          pkg={detailPackage}
+          detail={detailPackage ? PACKAGE_DETAILS[detailPackage.id] ?? null : null}
+          onClose={() => setDetailPackage(null)}
+          onEnquire={handleEnquirePackage}
         />
 
         <AuthModal

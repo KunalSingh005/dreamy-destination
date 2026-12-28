@@ -362,13 +362,17 @@ export const SERVICE_PILLARS: ServicePillar[] = [
 export const INITIAL_PACKAGES: TourPackage[] = [
   {
     id: 'pkg-dubai-luxury',
-    title: 'Dubai Skyline & Desert Retreat',
-    destination: 'Dubai',
+    title: 'Dubai Bur Dubai 5N/6D Tour Package',
+    destination: 'Dubai · Bur Dubai',
     category: 'International',
-    duration: '5 Days / 4 Nights',
-    priceINR: 42999,
-    priceNote: 'per person · land + visa support',
-    highlights: ['4-Star Downtown Hotel', 'Desert Safari & BBQ Dinner', 'Burj Khalifa 124th Floor'],
+    duration: '6 Days / 5 Nights',
+    priceINR: 44850,
+    priceNote: 'AED 1,950 / person · double sharing (excl. GST)',
+    highlights: [
+      'CITYMAX Bur Dubai (3★ · Daily Breakfast)',
+      'Falcon Dhow Cruise, City Tour & Burj Khalifa',
+      'Desert Safari BBQ, Miracle Garden & Global Village',
+    ],
     image: DUBAI_IMAGE,
     accentCode: 'DXB',
     featured: true,
