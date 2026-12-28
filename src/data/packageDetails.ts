@@ -31,6 +31,15 @@ export interface PackageGuestGuide {
   bullets: string[];
 }
 
+export interface PackageFlightInfo {
+  label: string;
+  airline: string;
+  flightNumber: string;
+  dateLabel: string;
+  fromLabel: string;
+  toLabel: string;
+}
+
 export interface PackageDetailInfo {
   packageId: string;
   refCode: string;
@@ -47,6 +56,7 @@ export interface PackageDetailInfo {
   checkInOut: string;
   tourismDirhamNote: string;
   localTaxLabel?: string;
+  priceHeaderLabel?: string;
   pricePerPersonAED?: number;
   totalGroupAED?: number;
   pricePerPersonINR?: number;
@@ -54,6 +64,7 @@ export interface PackageDetailInfo {
   taxNote: string;
   footerNote?: string;
   returnNote?: string;
+  flights?: PackageFlightInfo[];
   helplineUAE: string;
   helplineLabel?: string;
   helplineButtonLabel?: string;
@@ -1924,36 +1935,61 @@ export const PACKAGE_DETAILS: Record<string, PackageDetailInfo> = {
     paxLabel: '4 Adults · 2 Rooms',
     paxCount: 4,
     durationLabel: '6 Nights / 7 Days',
-    hotelName: "Grand Bella Hotel Pattaya & Ramada D'MA Bangkok",
+    hotelName: "Grand Bella Pattaya & Ramada D'MA Bangkok",
     hotelStars: '4 Star',
-    hotelLocation: 'Pattaya & Bangkok, Thailand',
-    stayNightsLabel: '6 Nights (Pattaya 3N: 31 Dec–03 Jan · Bangkok 3N: 03 Jan–06 Jan)',
-    mealPlan: 'Bed & Breakfast (BB)',
-    roomConfig: '2 Deluxe Rooms (Pattaya) · 2 Superior Rooms (Bangkok)',
-    checkInOut: 'Check-in 14:00 hrs · Check-out 12:00 hrs · Non-Refundable Hotels',
-    localTaxLabel: 'ROE & Cost Breakdown',
+    hotelLocation: 'Thailand (Pattaya & Bangkok)',
+    stayNightsLabel: 'Pattaya 3N (31 Dec–03 Jan) · Bangkok 3N (03 Jan–06 Jan)',
+    mealPlan: 'Breakfast Included (BB)',
+    roomConfig: '2 Rooms · 4 Adults',
+    checkInOut: 'Check-in 14:00 hrs · Check-out 12:00 hrs · Non-Refundable',
+    localTaxLabel: 'Hotel Breakdown',
     tourismDirhamNote:
-      'Hotel: THB 23,542.46 (≈ ₹65,449) · Land & Transfers: THB 19,269.38 (≈ ₹53,569) · Total: THB 42,811.84 (≈ ₹1,19,017). Applied ROE: 1 THB = ₹2.78 (incl. convenience fees).',
-    pricePerPersonINR: 29754,
-    totalGroupINR: 119017,
-    taxNote: 'Double sharing · Total THB 42,811.84 · Applied ROE: 1 THB = ₹2.78 (excl. GST)',
+      "Pattaya (3N): Grand Bella Hotel 4★ (Deluxe Room · 2 Rooms, BB) · Bangkok (3N): Ramada D'MA Bangkok 4★ (Superior Room · 2 Rooms, BB).",
+    priceHeaderLabel: 'TOTAL PACKAGE COST (FLIGHTS + HOTELS + SIGHTSEEING + TRANSFERS)',
+    pricePerPersonINR: 78754,
+    totalGroupINR: 315017,
+    taxNote: 'Flights + Hotels + Sightseeing + Transfers · 4 Adults sharing 2 Rooms',
     footerNote:
-      'Prices valid for 24 hours. Both hotels are Non-Refundable once confirmed; valid passport required.',
+      'Quotation valid for 24 hours only. Hotel bookings are Non-Refundable; flight timings subject to airline schedule changes.',
+    flights: [
+      {
+        label: 'Departure · Delhi to Bangkok',
+        airline: 'IndiGo',
+        flightNumber: '6E 1347',
+        dateLabel: 'Thu, 31 Dec 2026',
+        fromLabel: 'Delhi (DEL) · 06:20 AM',
+        toLabel: 'Bangkok (BKK) · 12:05 PM',
+      },
+      {
+        label: 'Return · Bangkok to Delhi',
+        airline: 'IndiGo',
+        flightNumber: '6E 1305',
+        dateLabel: 'Wed, 06 Jan 2027',
+        fromLabel: 'Bangkok (BKK) · 08:50 PM',
+        toLabel: 'Delhi (DEL) · 12:05 AM (Next Day)',
+      },
+    ],
     helplineUAE: '+91 93150 93163',
     helplineLabel: '24/7 Dreamy Destination Travel Desk',
     helplineButtonLabel: 'Call India Desk',
     days: [
       {
         dayNumber: 1,
-        dayTitle: 'Arrival in Bangkok, Transfer to Pattaya & Alcazar Show',
+        dayTitle: 'Arrival in Bangkok, Pattaya Transfer & Alcazar Show',
         dateLabel: 'Thu, 31 Dec 2026',
-        subtitle: 'Pattaya · Airport Transfer & Evening Cabaret',
+        subtitle: 'Pattaya · IndiGo 6E 1347 & Evening Cabaret',
         summary:
-          'Arrive at Suvarnabhumi International Airport (BKK) and transfer privately to Grand Bella Hotel in Pattaya (3 Nights, Deluxe Room, 2 Rooms, BB). In the evening, enjoy the iconic Alcazar Cabaret Show (Normal Seat) with private transfers.',
+          'Depart Delhi (DEL) on IndiGo 6E 1347 at 06:20 AM and arrive at Bangkok Suvarnabhumi Airport (BKK) at 12:05 PM. Enjoy a private transfer to Grand Bella Hotel, Pattaya (3 Nights, Deluxe Room, 2 Rooms, Breakfast Included). In the evening, attend the Alcazar Show (Normal Seat).',
         services: [
           {
-            service: 'Suvarnabhumi Airport (BKK) → Grand Bella Hotel, Pattaya',
-            detail: 'Private transfer · 4 Adults · Non-Refundable 3N stay begins',
+            service: 'IndiGo 6E 1347 (DEL → BKK)',
+            detail: 'Departure 06:20 AM · Arrival 12:05 PM · 4 Adults',
+            mode: 'Entry',
+            modeLabel: 'Flight Included',
+          },
+          {
+            service: 'Bangkok Suvarnabhumi Airport → Pattaya Hotel',
+            detail: 'Private transfer to Grand Bella Hotel · 4 Adults',
             mode: 'Private',
             modeLabel: 'Private Transfer',
           },
@@ -1969,14 +2005,14 @@ export const PACKAGE_DETAILS: Record<string, PackageDetailInfo> = {
         dayNumber: 2,
         dayTitle: 'Coral Island Tour with Lunch',
         dateLabel: 'Fri, 01 Jan 2027',
-        subtitle: 'Pattaya · Island Excursion (excl. Water Sports)',
+        subtitle: 'Pattaya · Island Excursion (Water Sports Not Included)',
         summary:
-          'After breakfast, join a shared island tour to Coral Island (Koh Larn) for crystal-clear waters and white sandy beaches. Lunch is included (water sports are optional and payable directly on site).',
-        note: 'Water sports such as parasailing, jet ski, and sea walk are excluded from the package.',
+          'After breakfast, set out for a Coral Island tour with lunch included. Relax on pristine beaches and turquoise waters (water sports are not included and can be opted locally).',
+        note: 'Water sports at Coral Island are excluded.',
         services: [
           {
             service: 'Coral Island Tour with Lunch',
-            detail: 'Sharing boat & tour (excl. Water Sports) · 4 Adults',
+            detail: 'Sharing boat & tour · Water sports not included · 4 Adults',
             mode: 'SIC',
             modeLabel: 'SIC + Lunch',
           },
@@ -1984,14 +2020,14 @@ export const PACKAGE_DETAILS: Record<string, PackageDetailInfo> = {
       },
       {
         dayNumber: 3,
-        dayTitle: 'Pattaya Floating Market with Boat Ride',
+        dayTitle: 'Floating Market Visit with Boat Ride',
         dateLabel: 'Sat, 02 Jan 2027',
         subtitle: 'Pattaya · Culture, Food & Shopping',
         summary:
-          'Explore the vibrant Pattaya Floating Market on a guided boat ride through traditional wooden pavilions representing Thailand’s four regions, with time for local snacks and souvenirs.',
+          'Explore the Pattaya Floating Market with a boat ride through traditional wooden pavilions, local Thai street food, and souvenir stalls.',
         services: [
           {
-            service: 'Floating Market with Boat',
+            service: 'Floating Market Visit with Boat Ride',
             detail: 'Private transfer & boat ride included · 4 Adults',
             mode: 'Private',
             modeLabel: 'Private + Entry',
@@ -2000,11 +2036,11 @@ export const PACKAGE_DETAILS: Record<string, PackageDetailInfo> = {
       },
       {
         dayNumber: 4,
-        dayTitle: 'Transfer to Bangkok & Chao Phraya Princess Cruise Dinner',
+        dayTitle: 'Transfer to Bangkok & Chao Phraya Princess Dinner Cruise',
         dateLabel: 'Sun, 03 Jan 2027',
-        subtitle: 'Bangkok · Intercity Transfer & River Dinner Cruise',
+        subtitle: 'Bangkok · Intercity Transfer & River Cruise (Indian Food)',
         summary:
-          "Check out from Grand Bella Hotel and transfer privately to Ramada D'MA Bangkok (3 Nights, Superior Room, 2 Rooms, BB). In the evening, cruise past illuminated temples and skyline landmarks aboard the Chao Phraya Princess Dinner Cruise with Indian buffet food.",
+          "Transfer privately from Pattaya to Ramada D'MA Bangkok (3 Nights, Superior Room, 2 Rooms, Breakfast Included). In the evening, enjoy the Chao Phraya Princess Dinner Cruise with Indian food and skyline views.",
         services: [
           {
             service: 'Pattaya → Bangkok Hotel Transfer',
@@ -2013,8 +2049,8 @@ export const PACKAGE_DETAILS: Record<string, PackageDetailInfo> = {
             modeLabel: 'Private Transfer',
           },
           {
-            service: 'Chao Phraya Princess Cruise Dinner',
-            detail: 'Indian buffet food · Sharing transfers · 4 Adults',
+            service: 'Chao Phraya Princess Dinner Cruise',
+            detail: 'With Indian Food · Sharing transfers · 4 Adults',
             mode: 'SIC',
             modeLabel: 'SIC + Dinner',
           },
@@ -2022,20 +2058,20 @@ export const PACKAGE_DETAILS: Record<string, PackageDetailInfo> = {
       },
       {
         dayNumber: 5,
-        dayTitle: 'Bangkok City Tour — Golden & Marble Buddha with Gems Gallery',
+        dayTitle: 'Bangkok City Tour — Golden & Marble Buddha & Gems Gallery',
         dateLabel: 'Mon, 04 Jan 2027',
-        subtitle: 'Bangkok · Heritage Temples (08:00 AM & 13:00 PM)',
+        subtitle: 'Bangkok · Temples & Gems Gallery Visit',
         summary:
-          'Discover Bangkok’s cultural highlights on a guided city tour covering the Golden Buddha (Wat Traimit), the Marble Buddha (Wat Benchamabophit), and the world-renowned Gems Gallery.',
+          'Experience Bangkok’s iconic cultural landmarks on a guided city tour covering the Golden Buddha, the Marble Buddha, and a visit to the Gems Gallery.',
         stops: [
-          { name: 'Golden Buddha (Wat Traimit)', type: 'Guided visit' },
-          { name: 'Marble Buddha (Wat Benchamabophit)', type: 'Guided visit' },
-          { name: 'Gems Gallery', type: 'Guided visit' },
+          { name: 'Golden Buddha', type: 'Guided visit' },
+          { name: 'Marble Buddha', type: 'Guided visit' },
+          { name: 'Gems Gallery Visit', type: 'Guided visit' },
         ],
         services: [
           {
-            service: 'Bangkok City Tour with Gems Gallery',
-            detail: 'Slots: 08:00 AM & 13:00 PM · Sharing transfer · 4 Adults',
+            service: 'Bangkok City Tour & Gems Gallery',
+            detail: 'Golden Buddha & Marble Buddha · Sharing transfer · 4 Adults',
             mode: 'SIC',
             modeLabel: 'SIC Sightseeing',
           },
@@ -2043,15 +2079,15 @@ export const PACKAGE_DETAILS: Record<string, PackageDetailInfo> = {
       },
       {
         dayNumber: 6,
-        dayTitle: 'Safari World & Marine Park with Indian Lunch',
+        dayTitle: 'Safari World & Marine Park',
         dateLabel: 'Tue, 05 Jan 2027',
-        subtitle: 'Bangkok · Full-Day Wildlife & Shows',
+        subtitle: 'Bangkok · Indian Lunch Included',
         summary:
-          'Spend a full fun-filled day at Bangkok’s premier open zoo and marine park — featuring drive-through safari enclosures, live dolphin & stunt shows, and a hearty Indian buffet lunch.',
+          'Enjoy a full day at Safari World & Marine Park with exciting wildlife enclosures, live marine shows, and Indian lunch included.',
         services: [
           {
             service: 'Safari World & Marine Park',
-            detail: 'With Indian lunch · Sharing transfers · 4 Adults',
+            detail: 'Indian lunch included · Sharing transfers · 4 Adults',
             mode: 'SIC',
             modeLabel: 'SIC + Lunch',
           },
@@ -2059,11 +2095,11 @@ export const PACKAGE_DETAILS: Record<string, PackageDetailInfo> = {
       },
       {
         dayNumber: 7,
-        dayTitle: 'Hotel Check-Out & Departure to BKK Airport',
+        dayTitle: 'Departure — Airport Transfer & Return Flight to Delhi',
         dateLabel: 'Wed, 06 Jan 2027',
-        subtitle: 'Bangkok · Return Transfer',
+        subtitle: 'Bangkok → Delhi · IndiGo 6E 1305',
         summary:
-          "Enjoy breakfast and check out from Ramada D'MA Bangkok before your private transfer to Suvarnabhumi International Airport (BKK) as per your flight schedule.",
+          "Transfer privately from Ramada D'MA Bangkok to Suvarnabhumi Airport (BKK) and board your return IndiGo flight 6E 1305 at 08:50 PM, arriving in Delhi (DEL) at 12:05 AM (Next Day).",
         services: [
           {
             service: 'Bangkok Hotel → Suvarnabhumi Airport (BKK)',
@@ -2071,56 +2107,95 @@ export const PACKAGE_DETAILS: Record<string, PackageDetailInfo> = {
             mode: 'Private',
             modeLabel: 'Private Transfer',
           },
+          {
+            service: 'IndiGo 6E 1305 (BKK → DEL)',
+            detail: 'Departure 08:50 PM · Arrival 12:05 AM (Next Day) · 4 Adults',
+            mode: 'Entry',
+            modeLabel: 'Flight Included',
+          },
         ],
       },
     ],
     inclusions: [
-      '3 nights at Grand Bella Hotel, Pattaya (4★ · 2 Deluxe Rooms · BB)',
-      "3 nights at Ramada D'MA Bangkok (4★ · 2 Superior Rooms · BB)",
-      'Private BKK Airport → Pattaya, Pattaya → Bangkok & Bangkok → BKK transfers',
-      'Alcazar Show (Normal Seat) with private transfers',
-      'Coral Island Tour with lunch (SIC, excl. water sports)',
-      'Pattaya Floating Market with boat ride (Private)',
-      'Chao Phraya Princess Cruise Dinner with Indian food (SIC)',
-      'Bangkok City Tour — Golden & Marble Buddha with Gems Gallery (SIC)',
-      'Safari World & Marine Park with Indian lunch (SIC)',
+      'Return IndiGo flights: 6E 1347 (DEL → BKK) & 6E 1305 (BKK → DEL)',
+      '3 nights at Grand Bella Hotel, Pattaya (4★ · Deluxe Room · 2 Rooms · Breakfast)',
+      "3 nights at Ramada D'MA Bangkok (4★ · Superior Room · 2 Rooms · Breakfast)",
+      'Private transfers: BKK Airport → Pattaya, Pattaya → Bangkok & Bangkok → BKK Airport',
+      'Alcazar Show (Normal Seat) in Pattaya',
+      'Coral Island Tour with Lunch (excl. water sports)',
+      'Floating Market visit with Boat Ride',
+      'Chao Phraya Princess Dinner Cruise with Indian Food',
+      'Bangkok City Tour (Golden Buddha & Marble Buddha) & Gems Gallery Visit',
+      'Safari World & Marine Park with Indian Lunch',
     ],
     exclusions: [
-      'International return flights & airline baggage upgrades',
       'Water sports at Coral Island (payable directly at the beach)',
-      'Applicable GST (5%) & personal travel insurance',
+      'Personal expenses, tips, laundry & meals not mentioned',
       'Thailand visa / arrival fees (if applicable for nationality)',
-      'Meals not listed, personal expenses, tips & early check-in/late check-out',
-      'Optional New Year’s Eve gala dinners or room upgrades',
+      'Travel insurance, room upgrades & early check-in / late check-out',
+      'Any airline baggage add-ons or seat selection charges',
     ],
-    terms: STANDARD_BOOKING_TERMS,
+    terms: [
+      {
+        title: '1. Non-Refundable Hotels',
+        body: 'Hotel bookings at Grand Bella Hotel Pattaya and Ramada D’MA Bangkok are strictly Non-Refundable once confirmed.',
+      },
+      {
+        title: '2. Quote Validity (24 Hours)',
+        body: 'This package quotation is valid for 24 hours only; rates are subject to availability of flights and rooms at confirmation.',
+      },
+      {
+        title: '3. Valid Passport Mandatory',
+        body: 'A valid passport (recommended minimum 6 months validity from return date) is mandatory for international travel.',
+      },
+      {
+        title: '4. Payment & Cancellation Policy',
+        body: 'Standard payment terms and supplier/airline cancellation policies apply. Non-refundable bookings cannot be amended or refunded.',
+      },
+      {
+        title: '5. Coral Island Water Sports',
+        body: 'Water sports at Coral Island (parasailing, jet ski, sea walk, etc.) are excluded from the package cost.',
+      },
+      {
+        title: '6. Flight Schedule Changes',
+        body: 'IndiGo flight timings (6E 1347 / 6E 1305) are subject to airline schedule changes and operational advisories.',
+      },
+      {
+        title: '7. Voucher Verification',
+        body: 'Clients must verify all flight, hotel, and tour voucher details immediately upon receipt and report discrepancies right away.',
+      },
+      {
+        title: '8. Acceptance of Terms',
+        body: 'Booking confirmation, voucher issuance, or payment release constitutes full binding acceptance of all terms stated herein.',
+      },
+    ],
     guestGuides: [
+      {
+        title: 'Flight Check-In & Baggage',
+        bullets: [
+          'Arrive at Delhi (DEL) and Bangkok (BKK) airports at least 3 hours prior to IndiGo international departure.',
+          'Flight timings (6E 1347: 06:20 AM → 12:05 PM; 6E 1305: 08:50 PM → 12:05 AM next day) are subject to airline changes.',
+        ],
+      },
       {
         title: 'Passport & Entry Compliance',
         bullets: [
-          'A valid passport with at least 6 months validity from return date is mandatory for Thailand entry.',
-          'Carry printed hotel vouchers, return flight tickets, and sufficient funds/card as per immigration rules.',
+          'Carry a valid original passport with minimum 6 months validity from your return date.',
+          'Keep printed hotel vouchers and return flight e-tickets handy for immigration checks.',
         ],
       },
       {
-        title: 'Non-Refundable Hotel & ROE Policy',
+        title: 'Non-Refundable Hotels & Transfers',
         bullets: [
-          "Both Grand Bella Hotel Pattaya and Ramada D'MA Bangkok are strictly Non-Refundable once confirmed.",
-          'Package rate uses ROE 1 THB = ₹2.78 (incl. convenience fees). Quoted prices are valid for 24 hours.',
+          "Both Grand Bella Hotel Pattaya and Ramada D'MA Bangkok are Non-Refundable once booked.",
+          'Be ready in the hotel lobby 10 minutes before scheduled pickups; allow buffer for Bangkok traffic.',
         ],
       },
       {
-        title: 'Transfers & Pickup Windows',
+        title: 'Temples, Cruise & Island Tips',
         bullets: [
-          'Wait in the hotel lobby 10 minutes before scheduled SIC or private pickups (City Tour slots: 08:00 AM / 13:00 PM).',
-          'Traffic in Bangkok can add 20–40 minutes; keep extra buffer on the BKK airport departure day.',
-        ],
-      },
-      {
-        title: 'Coral Island, Temples & Cruise Tips',
-        bullets: [
-          'Dress modestly (shoulders & knees covered) for Golden Buddha and Marble Buddha temples.',
-          'Bring swimwear, sunscreen & spare clothes for Coral Island; water sports are optional and paid locally.',
+          'Dress modestly (covered shoulders & knees) when visiting the Golden Buddha and Marble Buddha temples.',
+          'Carry swimwear, sunscreen & spare clothes for Coral Island; water sports are optional and paid locally.',
         ],
       },
     ],

@@ -44,6 +44,19 @@ describe('normalizePackageDisplay', () => {
     const res = normalizePackageDisplay(edited, dubaiDetail);
     assert.equal(res.title, 'Dubai Luxury New Year Group Special');
   });
+
+  it('upgrades unmodified legacy Thailand Firestore doc (₹29,754) to flight-inclusive ₹78,754', () => {
+    const thailandPkg = INITIAL_PACKAGES.find((p) => p.id === 'pkg-thailand-pattaya-bangkok')!;
+    const legacyThailand: TourPackage = {
+      ...thailandPkg,
+      title: 'Thailand Pattaya & Bangkok 6N/7D',
+      priceINR: 29754,
+    };
+    const res = normalizePackageDisplay(legacyThailand, PACKAGE_DETAILS[thailandPkg.id]);
+    assert.equal(res.title, 'Thailand Holiday Package – Pattaya & Bangkok');
+    assert.equal(res.priceINR, 78754);
+    assert.ok(res.highlights[0].includes('6E 1347'));
+  });
 });
 
 describe('all 10 tour packages (incl. 4 Domestic & Thailand 6N/7D) have complete premium quotations', () => {
@@ -65,11 +78,11 @@ describe('all 10 tour packages (incl. 4 Domestic & Thailand 6N/7D) have complete
         assert.equal(pricing.totalLabel, 'AED 7,800');
       } else if (pkg.id === 'pkg-thailand-pattaya-bangkok') {
         assert.equal(pricing.currency, 'INR');
-        assert.equal(pricing.perPersonLabel, '₹29,754');
-        assert.equal(pricing.totalLabel, '₹1,19,017');
+        assert.equal(pricing.perPersonLabel, '₹78,754');
+        assert.equal(pricing.totalLabel, '₹3,15,017');
         assert.equal(detail.days.length, 7);
         assert.equal(detail.refCode, 'DD-QT-2026-PBHGF');
-        assert.ok(detail.taxNote.includes('THB 42,811.84'));
+        assert.equal(detail.flights?.length, 2);
       } else {
         assert.equal(pricing.currency, 'INR');
         assert.ok(pricing.perPersonLabel.startsWith('₹'));
@@ -80,6 +93,12 @@ describe('all 10 tour packages (incl. 4 Domestic & Thailand 6N/7D) have complete
       assert.ok(msg.includes('*DREAMY DESTINATION*'));
       assert.ok(msg.includes(detail.refCode));
       assert.ok(msg.includes(detail.hotelName));
+      if (pkg.id === 'pkg-thailand-pattaya-bangkok') {
+        assert.ok(msg.includes('6E 1347'), 'missing departure flight in Thailand quote');
+        assert.ok(msg.includes('6E 1305'), 'missing return flight in Thailand quote');
+        assert.ok(msg.includes('₹3,15,017'), 'missing updated total in Thailand quote');
+        assert.ok(!/excludes flights/i.test(msg), 'flight-inclusive Thailand quote must not say Excludes flights');
+      }
       assert.ok(!msg.includes('98735 58846'), `old number leaked in ${pkg.id}`);
       assert.ok(!/yutrp|artika|hari dhingra|9599234608/i.test(msg), `supplier info leaked in ${pkg.id}`);
       assert.ok(msg.length < 2800, `WhatsApp quote too long for ${pkg.id}: ${msg.length}`);

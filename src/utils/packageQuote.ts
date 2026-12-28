@@ -6,15 +6,36 @@ export interface NormalizedPackageDisplay {
   destination: string;
   durationLabel: string;
   highlights: string[];
+  priceINR: number;
+  priceNote: string;
 }
 
 const LEGACY_DUBAI_TITLE = 'Dubai Skyline & Desert Retreat';
+const LEGACY_THAILAND_TITLE = 'Thailand Pattaya & Bangkok 6N/7D';
 
 export function normalizePackageDisplay(
   pkg: TourPackage,
   detail?: PackageDetailInfo | null
 ): NormalizedPackageDisplay {
   const isLegacyDubai = pkg.id === 'pkg-dubai-luxury' && pkg.title === LEGACY_DUBAI_TITLE;
+  const isLegacyThailand =
+    pkg.id === 'pkg-thailand-pattaya-bangkok' &&
+    (pkg.title === LEGACY_THAILAND_TITLE || pkg.priceINR === 29754);
+
+  if (isLegacyThailand) {
+    return {
+      title: 'Thailand Holiday Package – Pattaya & Bangkok',
+      destination: 'Pattaya (3N) · Bangkok (3N)',
+      durationLabel: detail?.durationLabel || pkg.duration,
+      highlights: [
+        'IndiGo Flights (DEL–BKK) · 6E 1347 / 6E 1305',
+        '4★ Grand Bella Pattaya & Ramada D’MA Bangkok',
+        'Alcazar, Coral Island, Cruise & Safari World',
+      ],
+      priceINR: detail?.pricePerPersonINR ?? 78754,
+      priceNote: 'per person · flights + hotels + tours',
+    };
+  }
 
   return {
     title: isLegacyDubai ? 'Dubai Bur Dubai 5N/6D Tour Package' : pkg.title,
@@ -27,6 +48,8 @@ export function normalizePackageDisplay(
           'Desert Safari BBQ, Miracle Garden & Global Village',
         ]
       : pkg.highlights,
+    priceINR: pkg.priceINR,
+    priceNote: pkg.priceNote,
   };
 }
 
@@ -54,11 +77,14 @@ export function getPackagePricingDisplay(
 
   const perPerson = detail.pricePerPersonINR ?? pkg.priceINR;
   const totalGroup = detail.totalGroupINR ?? perPerson * Math.max(1, detail.paxCount || 1);
+  const hasFlights = Boolean(detail.flights && detail.flights.length > 0);
   return {
     currency: 'INR',
     perPersonLabel: `₹${perPerson.toLocaleString('en-IN')}`,
     totalLabel: `₹${totalGroup.toLocaleString('en-IN')}`,
-    groupTotalText: `Total for ${detail.paxCount} Adults: ₹${totalGroup.toLocaleString('en-IN')} (excl. GST)`,
+    groupTotalText: hasFlights
+      ? `Total Package Price (${detail.paxCount} Adults): ₹${totalGroup.toLocaleString('en-IN')}/-`
+      : `Total for ${detail.paxCount} Adults: ₹${totalGroup.toLocaleString('en-IN')} (excl. GST)`,
     isAed: false,
   };
 }
@@ -70,11 +96,25 @@ export function buildPackageWhatsAppMessage(
   const normalized = normalizePackageDisplay(pkg, detail);
   const pricing = getPackagePricingDisplay(pkg, detail);
   const divider = '━━━━━━━━━━━━━━━━━━━━';
+  const hasFlights = Boolean(detail.flights && detail.flights.length > 0);
+
+  const flightLines = hasFlights
+    ? [
+        `✈️ *FLIGHT DETAILS – ${detail.flights![0].airline.toUpperCase()}*`,
+        ...detail.flights!.flatMap((f) => [
+          `*${f.label}*`,
+          `📅 ${f.dateLabel} · Flight *${f.flightNumber}*`,
+          `🛫 ${f.fromLabel} → 🛬 ${f.toLabel}`,
+        ]),
+        '',
+      ]
+    : [];
 
   const priceLines = [
+    ...(hasFlights ? [`_Flights + Hotels + Sightseeing + Transfers_`] : []),
     `• *${pricing.perPersonLabel} / person*`,
     ...(detail.paxCount > 1
-      ? [`• Total (${detail.paxCount} Adults): *${pricing.totalLabel}*`]
+      ? [`• Total (${detail.paxCount} Adults): *${pricing.totalLabel}/-*`]
       : []),
     `_${detail.taxNote}_`,
   ];
@@ -88,7 +128,9 @@ export function buildPackageWhatsAppMessage(
   const helplineLabel = detail.helplineLabel || '24/7 On-Tour Helpline';
   const exclusionsNote = pricing.isAed
     ? 'Excludes flights, UAE visa, GST & Tourism Dirham (payable directly at hotel check-in).'
-    : `Excludes flights, visa/permits (if applicable), GST & local taxes.`;
+    : hasFlights
+      ? 'Hotels are Non-Refundable · Quote valid 24 hrs · Water sports excluded · Flight timings subject to airline changes.'
+      : 'Excludes flights, visa/permits (if applicable), GST & local taxes.';
 
   const showSeparateDelhiDesk = detail.helplineUAE.replace(/\s+/g, '') !== BRAND.phoneDisplay.replace(/\s+/g, '');
 
@@ -100,10 +142,11 @@ export function buildPackageWhatsAppMessage(
     `Ref: *${detail.refCode}*`,
     '',
     `📍 *Destination:* ${detail.hotelLocation}`,
-    `📅 *Travel Window:* ${detail.travelWindow}`,
+    `📅 *Travel Dates:* ${detail.travelWindow}`,
     `🌙 *Duration:* ${detail.durationLabel}`,
-    `👥 *Travelers:* ${detail.paxLabel}`,
+    `👥 *Guests:* ${detail.paxLabel}`,
     '',
+    ...flightLines,
     `🏨 *Hotel & Stay*`,
     `${detail.hotelName} (${detail.hotelStars})`,
     `${detail.mealPlan} · ${detail.roomConfig}`,

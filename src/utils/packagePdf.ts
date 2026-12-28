@@ -273,9 +273,10 @@ export async function generatePackageQuotePdf(
   doc.text(sanitizePdfText(`${detail.durationLabel.toUpperCase()}  ·  CURATED HOLIDAY QUOTATION`), MARGIN, 25);
 
   doc.setFont('times', 'bold');
-  doc.setFontSize(22);
+  const heroTitleText = sanitizePdfText(normalized.title);
+  doc.setFontSize(heroTitleText.length > 34 ? 17.5 : 22);
   doc.setTextColor(...WHITE);
-  doc.text(sanitizePdfText(normalized.title), MARGIN, 33.5);
+  doc.text(heroTitleText, MARGIN, 33.5);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
@@ -297,14 +298,19 @@ export async function generatePackageQuotePdf(
   doc.roundedRect(MARGIN, priceBoxY, CONTENT_W, priceBoxH, 2.2, 2.2, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.8);
+  doc.setFontSize(6.6);
   doc.setTextColor(...GOLD_BRIGHT);
-  doc.text('PACKAGE PRICE (EXCL. GST)', MARGIN + 5, priceBoxY + 5.8);
+  doc.text(
+    sanitizePdfText(detail.priceHeaderLabel || 'PACKAGE PRICE (EXCL. GST)'),
+    MARGIN + 5,
+    priceBoxY + 5.8
+  );
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
+  doc.setFontSize(7.6);
   doc.setTextColor(215, 224, 236);
-  doc.text(sanitizePdfText(detail.taxNote), MARGIN + 5, priceBoxY + 11.4);
+  const taxNoteLines = doc.splitTextToSize(sanitizePdfText(detail.taxNote), CONTENT_W * 0.56);
+  doc.text(taxNoteLines[0] || '', MARGIN + 5, priceBoxY + 11.4);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14.5);
@@ -316,7 +322,7 @@ export async function generatePackageQuotePdf(
   doc.text('/ person', PAGE_W - MARGIN - 5, priceBoxY + 7.2, { align: 'right' });
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.8);
+  doc.setFontSize(7.6);
   doc.setTextColor(...GOLD_BRIGHT);
   doc.text(pdfGroupTotalText, PAGE_W - MARGIN - 5, priceBoxY + 12.6, { align: 'right' });
 
@@ -346,26 +352,30 @@ export async function generatePackageQuotePdf(
     doc.text(s.label, sx + 3.5, y + 5.2);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.9);
+    const statVal = sanitizePdfText(s.value);
+    doc.setFontSize(statVal.length > 22 ? 6.8 : 7.8);
     doc.setTextColor(...NAVY);
-    doc.text(sanitizePdfText(s.value), sx + 3.5, y + 10.2);
+    doc.text(statVal, sx + 3.5, y + 10.2, { maxWidth: statW - 6 });
   });
-  y += 20;
+  y += 19;
 
   // Warm Cream Hotel Card (mirrors modal screenshot)
-  const hotelCardH = 22.5;
+  const hotelCardH = 23.5;
   doc.setFillColor(...CREAM);
   doc.setDrawColor(...CREAM_BORDER);
   doc.setLineWidth(0.45);
   doc.roundedRect(MARGIN, y, CONTENT_W, hotelCardH, 2.2, 2.2, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(...NAVY);
   const hotelNameText = sanitizePdfText(detail.hotelName);
+  doc.setFontSize(hotelNameText.length > 34 ? 9.1 : 10.3);
+  doc.setTextColor(...NAVY);
   doc.text(hotelNameText, MARGIN + 4.5, y + 6.8);
 
-  const badgeX = MARGIN + 4.5 + doc.getTextWidth(hotelNameText) + 2.8;
+  const badgeX = Math.min(
+    MARGIN + 4.5 + doc.getTextWidth(hotelNameText) + 2.5,
+    PAGE_W - MARGIN - 58
+  );
   doc.setFillColor(...NAVY);
   doc.roundedRect(badgeX, y + 3.2, 14.5, 4.6, 1, 1, 'F');
   doc.setFont('helvetica', 'bold');
@@ -376,12 +386,13 @@ export async function generatePackageQuotePdf(
   });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.7);
+  doc.setFontSize(7.4);
   doc.setTextColor(...TEXT_BODY);
   doc.text(
     sanitizePdfText(`${detail.stayNightsLabel}  ·  ${detail.mealPlan}`),
     MARGIN + 4.5,
-    y + 11.4
+    y + 11.4,
+    { maxWidth: CONTENT_W * 0.61 }
   );
 
   doc.setFont('helvetica', 'bold');
@@ -391,21 +402,22 @@ export async function generatePackageQuotePdf(
     align: 'right',
   });
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.3);
+  doc.setFontSize(7.0);
   doc.setTextColor(...TEXT_BODY);
   doc.text(sanitizePdfText(detail.checkInOut), PAGE_W - MARGIN - 4.5, y + 11.4, {
     align: 'right',
+    maxWidth: CONTENT_W * 0.36,
   });
 
   doc.setDrawColor(...CREAM_BORDER);
   doc.setLineWidth(0.35);
-  doc.line(MARGIN + 4.5, y + 14.3, PAGE_W - MARGIN - 4.5, y + 14.3);
+  doc.line(MARGIN + 4.5, y + 14.5, PAGE_W - MARGIN - 4.5, y + 14.5);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.0);
+  doc.setFontSize(6.9);
   doc.setTextColor(...NAVY);
   const taxPrefix = sanitizePdfText(`${localTaxLabel}: `);
-  doc.text(taxPrefix, MARGIN + 4.5, y + 18.8);
+  doc.text(taxPrefix, MARGIN + 4.5, y + 19.3);
   const tdLabelW = doc.getTextWidth(taxPrefix);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(...TEXT_BODY);
@@ -413,9 +425,68 @@ export async function generatePackageQuotePdf(
     sanitizePdfText(detail.tourismDirhamNote),
     CONTENT_W - 9 - tdLabelW
   );
-  doc.text(tdLines[0] || '', MARGIN + 4.5 + tdLabelW, y + 18.8);
+  doc.text(tdLines[0] || '', MARGIN + 4.5 + tdLabelW, y + 19.3);
 
-  y += hotelCardH + 8.5;
+  y += hotelCardH + 5.5;
+
+  // Optional Luxury Flight Details Card (e.g. IndiGo DEL <-> BKK)
+  if (detail.flights && detail.flights.length > 0) {
+    const fCardH = 26;
+    doc.setFillColor(...BLUE_BG);
+    doc.setDrawColor(...BLUE_BORDER);
+    doc.setLineWidth(0.45);
+    doc.roundedRect(MARGIN, y, CONTENT_W, fCardH, 2.2, 2.2, 'FD');
+
+    doc.setFillColor(...NAVY);
+    doc.rect(MARGIN, y, CONTENT_W, 6.6, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.8);
+    doc.setTextColor(...GOLD_BRIGHT);
+    doc.text(
+      sanitizePdfText(`FLIGHT DETAILS  ·  ${detail.flights[0].airline.toUpperCase()} AIRLINES`),
+      MARGIN + 4.5,
+      y + 4.5
+    );
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.6);
+    doc.setTextColor(215, 224, 236);
+    doc.text('Subject to airline schedule changes', PAGE_W - MARGIN - 4.5, y + 4.5, {
+      align: 'right',
+    });
+
+    const fColW = (CONTENT_W - 9) / detail.flights.length;
+    detail.flights.forEach((f, idx) => {
+      const fx = MARGIN + 4.5 + idx * fColW;
+      if (idx > 0) {
+        doc.setDrawColor(...BLUE_BORDER);
+        doc.setLineWidth(0.35);
+        doc.line(fx - 2.5, y + 8.5, fx - 2.5, y + fCardH - 2.8);
+      }
+      const xOffset = idx > 0 ? fx + 1.5 : fx;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.9);
+      doc.setTextColor(...GOLD_DARK);
+      doc.text(sanitizePdfText(f.label.toUpperCase()), xOffset, y + 11.4);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.4);
+      doc.setTextColor(...NAVY);
+      doc.text(
+        sanitizePdfText(`${f.airline} ${f.flightNumber}  ·  ${f.dateLabel}`),
+        xOffset,
+        y + 16.4
+      );
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.4);
+      doc.setTextColor(...TEXT_BODY);
+      doc.text(sanitizePdfText(`${f.fromLabel}  ->  ${f.toLabel}`), xOffset, y + 21.4);
+    });
+
+    y += fCardH + 6.5;
+  } else {
+    y += 3;
+  }
 
   // Day-Wise Itinerary Section
   y = drawSectionHeading(doc, y, 'Day-by-Day Plan', 'Day-Wise Itinerary');

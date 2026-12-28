@@ -93,7 +93,7 @@ export function PackagesSection({
             const displayHighlights = normalized.highlights;
             const displayPrice = detail?.pricePerPersonAED
               ? `AED ${detail.pricePerPersonAED.toLocaleString('en-IN')}`
-              : formatINR(pkg.priceINR);
+              : formatINR(normalized.priceINR);
 
             return (
               <article
@@ -164,7 +164,7 @@ export function PackagesSection({
                         <p className="text-[11px] text-[#64748B]">
                           {detail?.pricePerPersonAED
                             ? `per person · ${detail.paxLabel} (excl. GST)`
-                            : pkg.priceNote}
+                            : normalized.priceNote}
                         </p>
                         <p className="font-sans text-xl font-semibold tracking-tight tabular-nums text-[#0B192C]">
                           {displayPrice}

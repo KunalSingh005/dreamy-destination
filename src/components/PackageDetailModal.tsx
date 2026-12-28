@@ -12,6 +12,7 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  Plane,
   ShieldAlert,
   Users,
   X,
@@ -174,7 +175,7 @@ export function PackageDetailModal({
                 <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5C158]/35 bg-[#0B192C]/70 px-4 py-2.5">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#E5C158]">
-                      Package Price (Excl. GST)
+                      {detail.priceHeaderLabel || 'Package Price (Excl. GST)'}
                     </p>
                     <p className="text-xs text-white/80">{detail.taxNote}</p>
                   </div>
@@ -255,6 +256,37 @@ export function PackageDetailModal({
                       {detail.tourismDirhamNote}
                     </p>
                   </div>
+
+                  {/* Optional Flight Details Card */}
+                  {detail.flights && detail.flights.length > 0 && (
+                    <div className="overflow-hidden rounded-lg border border-[#C5D6EC] bg-[#F4F8FD]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0B192C] px-4 py-2 text-white">
+                        <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#E5C158]">
+                          <Plane className="h-3.5 w-3.5" aria-hidden="true" />
+                          Flight Details · {detail.flights[0].airline}
+                        </p>
+                        <p className="text-[11px] text-white/75">
+                          Subject to airline schedule changes
+                        </p>
+                      </div>
+                      <div className="grid gap-3 p-4 sm:grid-cols-2 sm:divide-x sm:divide-[#C5D6EC]">
+                        {detail.flights.map((f) => (
+                          <div key={f.flightNumber} className="sm:px-3 first:sm:pl-0 last:sm:pr-0">
+                            <p className="text-[10px] font-semibold uppercase tracking-wide text-[#A67B1F]">
+                              {f.label}
+                            </p>
+                            <p className="mt-0.5 text-sm font-semibold text-[#0B192C]">
+                              {f.airline} {f.flightNumber}{' '}
+                              <span className="font-normal text-[#475569]">· {f.dateLabel}</span>
+                            </p>
+                            <p className="mt-1 text-xs text-[#475569]">
+                              {f.fromLabel} → {f.toLabel}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Day-by-Day Cards */}
                   <div className="space-y-3">
