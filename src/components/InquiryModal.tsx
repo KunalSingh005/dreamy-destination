@@ -296,6 +296,8 @@ export function InquiryModal({
     [inqBudget, inqCustomBudget, inqTravelers]
   );
 
+  const showBudget = serviceType !== 'Flight Tickets';
+
   const handleServiceInquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const showOrigin = isRouteService(serviceType);
@@ -303,7 +305,8 @@ export function InquiryModal({
       showOrigin && (inqOrigin.trim() || inqDestination.trim())
         ? `Route: ${inqOrigin.trim() || 'TBD'} → ${inqDestination.trim() || 'TBD'}`
         : '';
-    const budgetPrefix = budgetEstimate.label ? `Budget: ${budgetEstimate.label}` : '';
+    const budgetPrefix =
+      showBudget && budgetEstimate.label ? `Budget: ${budgetEstimate.label}` : '';
     const messageCombined = [
       routePrefix,
       budgetPrefix,
@@ -322,7 +325,7 @@ export function InquiryModal({
       destination: inqDestination,
       travelDate: inqDate,
       endDate: inqEndDate,
-      budget: inqBudget,
+      budget: showBudget ? inqBudget : undefined,
       travelers: inqTravelers,
       message: messageCombined,
     });
@@ -340,7 +343,9 @@ export function InquiryModal({
       initialPackage && serviceType === 'Tour Packages'
         ? Math.min(50000000, initialPackage.priceINR * Math.max(1, inqTravelers))
         : undefined;
-    const estimatedINR = budgetEstimate.estimatedINR ?? packageEstimate;
+    const estimatedINR = showBudget
+      ? budgetEstimate.estimatedINR ?? packageEstimate
+      : undefined;
     const formattedDateRange = formatTravelDateRange(inqDate, inqEndDate);
 
     setSubmitting(true);
@@ -1228,7 +1233,7 @@ export function InquiryModal({
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
+                    <div className={!showBudget ? 'sm:col-span-2' : ''}>
                       <label
                         htmlFor="modal-pax"
                         className="mb-1.5 block text-xs font-medium text-[#475569]"
@@ -1245,38 +1250,40 @@ export function InquiryModal({
                         className="h-11 w-full rounded-md border border-[#CBD5E1] px-3.5 font-mono text-sm tabular-nums text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
                       />
                     </div>
-                    <div>
-                      <label
-                        htmlFor="modal-budget"
-                        className="mb-1.5 block text-xs font-medium text-[#475569]"
-                      >
-                        Estimated Budget (per person)
-                      </label>
-                      <div className="relative">
-                        <select
-                          id="modal-budget"
-                          value={inqBudget}
-                          onChange={(e) => {
-                            setInqBudget(e.target.value);
-                            if (e.target.value !== 'custom') setInqCustomBudget('');
-                          }}
-                          className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                    {showBudget && (
+                      <div>
+                        <label
+                          htmlFor="modal-budget"
+                          className="mb-1.5 block text-xs font-medium text-[#475569]"
                         >
-                          {BUDGET_PRESETS.map((preset) => (
-                            <option key={preset.value || 'flex'} value={preset.value}>
-                              {preset.label}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown
-                          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
-                          aria-hidden="true"
-                        />
+                          Estimated Budget (per person)
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="modal-budget"
+                            value={inqBudget}
+                            onChange={(e) => {
+                              setInqBudget(e.target.value);
+                              if (e.target.value !== 'custom') setInqCustomBudget('');
+                            }}
+                            className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                          >
+                            {BUDGET_PRESETS.map((preset) => (
+                              <option key={preset.value || 'flex'} value={preset.value}>
+                                {preset.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown
+                            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+                            aria-hidden="true"
+                          />
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
 
-                  {inqBudget === 'custom' && (
+                  {showBudget && inqBudget === 'custom' && (
                     <div>
                       <label
                         htmlFor="modal-custom-budget"

@@ -127,7 +127,6 @@ export function OfficesAndTrustSection({
   const showRoute = isRouteService(form.service);
   const showBudget =
     form.service === 'Tour Packages' ||
-    form.service === 'Flight Tickets' ||
     form.service === 'Rail Europe' ||
     form.service === 'General Inquiry';
   const routeLabels = getContactRouteLabels(form.service);
@@ -155,7 +154,8 @@ export function OfficesAndTrustSection({
       showRoute && (form.origin?.trim() || form.destination?.trim())
         ? `Route: ${form.origin?.trim() || 'TBD'} → ${form.destination?.trim() || 'TBD'}`
         : '';
-    const budgetLine = budgetPreview.label ? `Budget: ${budgetPreview.label}` : '';
+    const budgetLine =
+      showBudget && budgetPreview.label ? `Budget: ${budgetPreview.label}` : '';
     const combinedDetails = [routeLine, budgetLine, form.message.trim()]
       .filter(Boolean)
       .join(' · ')
@@ -172,7 +172,7 @@ export function OfficesAndTrustSection({
         travelDate: formattedDates,
         travelers: Math.max(1, form.travelers ?? 1),
         details: combinedDetails,
-        estimatedINR: budgetPreview.estimatedINR,
+        estimatedINR: showBudget ? budgetPreview.estimatedINR : undefined,
       });
       if (created) {
         setSubmittedRecord(created);

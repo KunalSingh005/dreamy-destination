@@ -86,7 +86,6 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
   const showRoute = isRouteService(selectedService);
   const showBudget =
     selectedService === 'Tour Packages' ||
-    selectedService === 'Flight Tickets' ||
     selectedService === 'Rail Europe';
   const routeLabels = getHeroRouteLabels(selectedService);
 
@@ -106,7 +105,7 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
       origin: originInput.trim() || undefined,
       startDate: startDate || undefined,
       endDate: endDate || undefined,
-      budget: budget || undefined,
+      budget: showBudget && budget ? budget : undefined,
     });
   };
 
@@ -118,7 +117,7 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
       ? `for ${destInput.trim()}`
       : '',
     startDate || endDate ? `(Dates: ${formatTravelDateRange(startDate, endDate)})` : '',
-    budget && budget !== 'custom' ? `(Budget: ${budget})` : '',
+    showBudget && budget && budget !== 'custom' ? `(Budget: ${budget})` : '',
   ]
     .filter(Boolean)
     .join(' ');
