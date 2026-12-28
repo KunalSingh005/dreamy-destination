@@ -40,6 +40,7 @@ export function Navbar({
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const scrolledRef = useRef(false);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 260,
@@ -69,6 +70,28 @@ export function Navbar({
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        menuBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   const initials = formatUserInitials(userName, userEmail);
 
@@ -174,13 +197,20 @@ export function Navbar({
           </button>
 
           <button
+            ref={menuBtnRef}
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[#0B192C] transition-colors hover:bg-[#F1F4F8] lg:hidden"
+            aria-controls="mobile-navigation-panel"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0B192C] transition-colors hover:border-[#C89B3C] hover:bg-[#F8F9FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C89B3C] lg:hidden"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileOpen ? (
+              <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="hidden min-[380px]:inline">{mobileOpen ? 'Close' : 'Menu'}</span>
           </button>
         </div>
       </div>
@@ -188,11 +218,12 @@ export function Navbar({
       <AnimatePresence initial={false}>
         {mobileOpen && (
           <motion.div
+            id="mobile-navigation-panel"
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="border-t border-[#E2E7EF] bg-white px-5 pb-6 pt-4 lg:hidden"
+            className="border-t border-[#E2E7EF] bg-white px-5 pb-6 pt-4 shadow-lg lg:hidden"
           >
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => (

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { COUNTRIES, INITIAL_BOOKINGS, INITIAL_INQUIRIES, INITIAL_PACKAGES } from '../data/visaData';
 import {
   buildNewBookingRecord,
@@ -10,11 +12,14 @@ import {
   formatTravelDateRange,
   generateTrackingId,
   inquiriesToCsv,
+  isEuropeanDestination,
   isRouteService,
   lookupApplication,
   resolveBudgetEstimate,
+  resolveServiceSwitchDestination,
   validateBookingForm,
   validateInquiryForm,
+  validatePhoneNumber,
 } from './bookingLogic';
 
 test('calculateBookingQuote computes GST strictly on service, speed, and courier fees', () => {
@@ -222,3 +227,131 @@ test('inquiriesToCsv properly escapes commas and quotes', () => {
   assert.ok(csv.includes('"Need ""luxury"" hotel, Paris"'));
   assert.ok(csv.startsWith('ID,Date,Service'));
 });
+
+const INVALID_PHONES = [
+  '',
+  '12345',
+  '0000000000',
+  '1111111111',
+  '9999999999',
+  '+91 0000000000',
+  '+91 99999 99999',
+  '0000001234',
+  '1234567890',
+  '0123456789',
+  '9876543210',
+  '0987654321',
+  '1234512345',
+  '1212121212',
+  '0101010101',
+  'abc1234567',
+  '9811044210123456',
+];
+
+const VALID_PHONES = [
+  '+91 93150 93163',
+  '9811044210',
+  '011-23456789',
+  '(011) 2345-6789',
+  '+971 50 123 4567',
+  '+44 20 7946 0958',
+  '+1 415 555 0198',
+  '919876501234',
+];
+
+test('validatePhoneNumber rejects dummy/repeated/invalid phones and allows valid numbers', () => {
+  for (const bad of INVALID_PHONES) {
+    assert.ok(validatePhoneNumber(bad), `Expected phone to be rejected: ${JSON.stringify(bad)}`);
+    const bookingErrs = validateBookingForm(
+      {
+        travelerName: 'Rohan Malhotra',
+        email: 'rohan@example.com',
+        phone: bad,
+        passportNumber: 'Z1234567',
+        travelDate: '2027-03-10',
+        notes: '',
+      },
+      '2026-12-28'
+    );
+    assert.ok(bookingErrs.phone, `Expected booking form to reject phone: ${JSON.stringify(bad)}`);
+    const inqErrs = validateInquiryForm({
+      name: 'Rohan Malhotra',
+      email: 'rohan@example.com',
+      phone: bad,
+      service: 'Tour Packages',
+      message: 'Need a 5 night holiday quote for family.',
+    });
+    assert.ok(inqErrs.phone, `Expected inquiry form to reject phone: ${JSON.stringify(bad)}`);
+  }
+
+  for (const good of VALID_PHONES) {
+    assert.equal(validatePhoneNumber(good), undefined, `Expected phone to be accepted: ${good}`);
+  }
+});
+
+test('firestore.rules isValidPhone RE2 patterns match client phone validation', () => {
+  const rulesText = fs.readFileSync(path.resolve('firestore.rules'), 'utf8');
+  const fnMatch = rulesText.match(/function isValidPhone\(val\)\s*\{([\s\S]*?)\n {4}\}/);
+  assert.ok(fnMatch, 'Missing isValidPhone helper in firestore.rules');
+  const body = fnMatch[1];
+
+  const positivePatterns: RegExp[] = [];
+  const negativePatterns: RegExp[] = [];
+  for (const line of body.split('\n')) {
+    const m = line.match(/(!)?val\.matches\('((?:\\.|[^'])+)'\)/);
+    if (!m) continue;
+    const isNegated = Boolean(m[1]);
+    const unescaped = m[2].replace(/\\\\/g, '\\');
+    const re = new RegExp(`^(?:${unescaped})$`);
+    if (isNegated) negativePatterns.push(re);
+    else positivePatterns.push(re);
+  }
+  assert.ok(positivePatterns.length >= 2 && negativePatterns.length >= 10);
+
+  const serverAccepts = (val: string) =>
+    val.length >= 10 &&
+    val.length <= 25 &&
+    positivePatterns.every((re) => re.test(val)) &&
+    negativePatterns.every((re) => !re.test(val));
+
+  for (const bad of INVALID_PHONES) {
+    assert.equal(serverAccepts(bad), false, `Firestore rule should reject ${JSON.stringify(bad)}`);
+  }
+  for (const good of VALID_PHONES) {
+    assert.equal(serverAccepts(good), true, `Firestore rule should accept ${JSON.stringify(good)}`);
+  }
+});
+
+test('isEuropeanDestination and resolveServiceSwitchDestination clear incompatible values', () => {
+  assert.equal(isEuropeanDestination('Dubai'), false);
+  assert.equal(isEuropeanDestination('Dubai, UAE'), false);
+  assert.equal(isEuropeanDestination('Goa'), false);
+  assert.equal(isEuropeanDestination('Delhi (DEL)'), false);
+  assert.equal(isEuropeanDestination('Bangkok, Thailand'), false);
+  assert.equal(isEuropeanDestination('Switzerland'), true);
+  assert.equal(isEuropeanDestination('Paris, France'), true);
+  assert.equal(isEuropeanDestination('London (LHR)'), true);
+  assert.equal(isEuropeanDestination('Europe'), true);
+  assert.equal(isEuropeanDestination('Zurich'), true);
+
+  const dubaiToRail = resolveServiceSwitchDestination('Rail Europe', 'Dubai', 'Delhi (DEL)');
+  assert.equal(dubaiToRail.destination, '');
+  assert.equal(dubaiToRail.origin, '');
+  assert.equal(dubaiToRail.clearedIncompatible, true);
+
+  const swissToRail = resolveServiceSwitchDestination('Rail Europe', 'Switzerland', 'Paris');
+  assert.equal(swissToRail.destination, 'Switzerland');
+  assert.equal(swissToRail.origin, 'Paris');
+  assert.equal(swissToRail.clearedIncompatible, false);
+
+  const mixedToRail = resolveServiceSwitchDestination('Rail Europe', 'Zurich', 'Delhi');
+  assert.equal(mixedToRail.destination, 'Zurich');
+  assert.equal(mixedToRail.origin, '');
+  assert.equal(mixedToRail.clearedIncompatible, true);
+
+  const dubaiToFlights = resolveServiceSwitchDestination('Flight Tickets', 'Dubai', 'Delhi');
+  assert.equal(dubaiToFlights.destination, 'Dubai');
+  assert.equal(dubaiToFlights.origin, 'Delhi');
+  assert.equal(dubaiToFlights.clearedIncompatible, false);
+});
+

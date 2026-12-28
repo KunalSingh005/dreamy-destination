@@ -31,6 +31,7 @@ import {
   InquiryFormValues,
   isRouteService,
   resolveBudgetEstimate,
+  resolveServiceSwitchDestination,
   TripPrefill,
   validateBookingForm,
   validateInquiryForm,
@@ -131,6 +132,7 @@ export function InquiryModal({
   const [inqNotes, setInqNotes] = useState('');
   const [packageAutoMeta, setPackageAutoMeta] = useState('');
   const [packageAutoNotes, setPackageAutoNotes] = useState('');
+  const [clearedDestinationNotice, setClearedDestinationNotice] = useState(false);
   const [inqErrors, setInqErrors] = useState<ValidationErrors<InquiryFormValues>>({});
   const [confirmedInquiry, setConfirmedInquiry] = useState<CustomerInquiry | null>(null);
 
@@ -142,6 +144,7 @@ export function InquiryModal({
     setConfirmedInquiry(null);
     setVisaErrors({});
     setInqErrors({});
+    setClearedDestinationNotice(false);
     setStep(0);
 
     const matchedCountry =
@@ -239,9 +242,19 @@ export function InquiryModal({
   );
 
   const handleCountryChange = (nextId: string) => {
+    const prevCountry = COUNTRIES.find((c) => c.id === countryId);
     setCountryId(nextId);
     const nextCountry = COUNTRIES.find((c) => c.id === nextId) ?? COUNTRIES[0];
     setOptionId(nextCountry.options[0].id);
+    const currentDest = inqDestination.trim().toLowerCase();
+    const matchesKnownVisaCountry =
+      !currentDest ||
+      (prevCountry && currentDest === prevCountry.name.toLowerCase()) ||
+      COUNTRIES.some((c) => c.name.toLowerCase() === currentDest);
+    if (matchesKnownVisaCountry) {
+      setInqDestination(nextCountry.name);
+    }
+    setClearedDestinationNotice(false);
   };
 
   const handleVisaNext = () => {
@@ -470,9 +483,21 @@ export function InquiryModal({
                         role="tab"
                         aria-selected={active}
                         onClick={() => {
+                          const resolved = resolveServiceSwitchDestination(
+                            svc,
+                            inqDestination,
+                            inqOrigin
+                          );
                           setServiceType(svc);
                           setVisaErrors({});
                           setInqErrors({});
+                          if (resolved.clearedIncompatible) {
+                            setInqDestination(resolved.destination);
+                            setInqOrigin(resolved.origin);
+                            setClearedDestinationNotice(true);
+                          } else {
+                            setClearedDestinationNotice(false);
+                          }
                           if (svc !== 'Tour Packages') {
                             if (packageAutoMeta && inqTripMeta === packageAutoMeta) {
                               setInqTripMeta('');
@@ -1080,61 +1105,77 @@ export function InquiryModal({
                   )}
 
                   {isRouteService(serviceType) ? (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="modal-origin"
-                          className="mb-1.5 block text-xs font-medium text-[#475569]"
-                        >
-                          {serviceType === 'Flight Tickets'
-                            ? 'From (City / Airport)'
-                            : serviceType === 'Rail Europe'
-                            ? 'From (Station / City)'
-                            : serviceType === 'Transfers'
-                            ? 'Pickup Location (City / Area)'
-                            : 'Leaving From (City / Airport)'}
-                        </label>
-                        <LocationAutocomplete
-                          id="modal-origin"
-                          value={inqOrigin}
-                          onChange={setInqOrigin}
-                          placeholder={
-                            serviceType === 'Rail Europe'
-                              ? 'Paris, London, Zurich...'
+                    <div className="space-y-2">
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="modal-origin"
+                            className="mb-1.5 block text-xs font-medium text-[#475569]"
+                          >
+                            {serviceType === 'Flight Tickets'
+                              ? 'From (City / Airport)'
+                              : serviceType === 'Rail Europe'
+                              ? 'From (Station / City)'
                               : serviceType === 'Transfers'
-                              ? 'IGI Airport T3, Sawda Colony...'
-                              : 'DEL, BOM, Punjab, Gurugram...'
-                          }
-                          ariaLabel="Search origin city, area or airport"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="modal-dest"
-                          className="mb-1.5 block text-xs font-medium text-[#475569]"
-                        >
-                          {serviceType === 'Flight Tickets'
-                            ? 'To (City / Airport)'
-                            : serviceType === 'Rail Europe'
-                            ? 'To (Station / City)'
-                            : serviceType === 'Transfers'
-                            ? 'Drop Location (City / Area)'
-                            : 'Going To (Destination)'}
-                        </label>
-                        <LocationAutocomplete
-                          id="modal-dest"
-                          value={inqDestination}
-                          onChange={setInqDestination}
-                          placeholder={
-                            serviceType === 'Rail Europe'
-                              ? 'Zurich, Milan, Interlaken...'
+                              ? 'Pickup Location (City / Area)'
+                              : 'Leaving From (City / Airport)'}
+                          </label>
+                          <LocationAutocomplete
+                            id="modal-origin"
+                            value={inqOrigin}
+                            onChange={(val) => {
+                              setInqOrigin(val);
+                              if (clearedDestinationNotice) setClearedDestinationNotice(false);
+                            }}
+                            placeholder={
+                              serviceType === 'Rail Europe'
+                                ? 'Paris, London, Zurich...'
+                                : serviceType === 'Transfers'
+                                ? 'IGI Airport T3, Sawda Colony...'
+                                : 'DEL, BOM, Punjab, Gurugram...'
+                            }
+                            ariaLabel="Search origin city, area or airport"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="modal-dest"
+                            className="mb-1.5 block text-xs font-medium text-[#475569]"
+                          >
+                            {serviceType === 'Flight Tickets'
+                              ? 'To (City / Airport)'
+                              : serviceType === 'Rail Europe'
+                              ? 'To (Station / City)'
                               : serviceType === 'Transfers'
-                              ? 'South Delhi, Noida, Gurugram...'
-                              : 'DEL, PUN, Goa, Kerala, Dubai...'
-                          }
-                          ariaLabel="Search domestic or international destination"
-                        />
+                              ? 'Drop Location (City / Area)'
+                              : 'Going To (Destination)'}
+                          </label>
+                          <LocationAutocomplete
+                            id="modal-dest"
+                            value={inqDestination}
+                            onChange={(val) => {
+                              setInqDestination(val);
+                              if (clearedDestinationNotice) setClearedDestinationNotice(false);
+                            }}
+                            placeholder={
+                              serviceType === 'Rail Europe'
+                                ? 'Zurich, Milan, Interlaken...'
+                                : serviceType === 'Transfers'
+                                ? 'South Delhi, Noida, Gurugram...'
+                                : 'DEL, PUN, Goa, Kerala, Dubai...'
+                            }
+                            ariaLabel="Search domestic or international destination"
+                          />
+                        </div>
                       </div>
+                      {clearedDestinationNotice && serviceType === 'Rail Europe' && (
+                        <p
+                          role="status"
+                          className="text-xs font-medium text-[#A67B1F]"
+                        >
+                          Cleared non-European location for Rail Europe. Please choose European cities or stations.
+                        </p>
+                      )}
                     </div>
                   ) : (
                     <div>

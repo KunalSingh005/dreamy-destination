@@ -88,6 +88,199 @@ export function isRouteService(service: string): boolean {
   );
 }
 
+const EUROPEAN_LOCATION_KEYWORDS = [
+  'europe',
+  'european',
+  'schengen',
+  'eurail',
+  'switzerland',
+  'swiss',
+  'france',
+  'french',
+  'italy',
+  'italian',
+  'germany',
+  'german',
+  'united kingdom',
+  'britain',
+  'england',
+  'scotland',
+  'wales',
+  'spain',
+  'spanish',
+  'portugal',
+  'netherlands',
+  'holland',
+  'dutch',
+  'belgium',
+  'austria',
+  'czech',
+  'czechia',
+  'hungary',
+  'poland',
+  'greece',
+  'norway',
+  'sweden',
+  'denmark',
+  'finland',
+  'iceland',
+  'ireland',
+  'croatia',
+  'slovenia',
+  'slovakia',
+  'romania',
+  'bulgaria',
+  'estonia',
+  'latvia',
+  'lithuania',
+  'luxembourg',
+  'malta',
+  'cyprus',
+  'monaco',
+  'liechtenstein',
+  'andorra',
+  'vatican',
+  'san marino',
+  'paris',
+  'london',
+  'zurich',
+  'geneva',
+  'interlaken',
+  'lucerne',
+  'zermatt',
+  'bern',
+  'basel',
+  'rome',
+  'venice',
+  'milan',
+  'florence',
+  'naples',
+  'berlin',
+  'munich',
+  'frankfurt',
+  'hamburg',
+  'cologne',
+  'amsterdam',
+  'brussels',
+  'bruges',
+  'vienna',
+  'salzburg',
+  'prague',
+  'budapest',
+  'warsaw',
+  'krakow',
+  'madrid',
+  'barcelona',
+  'seville',
+  'lisbon',
+  'porto',
+  'athens',
+  'santorini',
+  'oslo',
+  'stockholm',
+  'copenhagen',
+  'helsinki',
+  'dublin',
+  'edinburgh',
+  'manchester',
+  'nice',
+  'lyon',
+  'marseille',
+  'st pancras',
+  'gare du nord',
+];
+
+const EUROPEAN_LOCATION_CODES = new Set([
+  'uk',
+  'gb',
+  'eu',
+  'fr',
+  'de',
+  'it',
+  'ch',
+  'es',
+  'pt',
+  'nl',
+  'be',
+  'at',
+  'cz',
+  'hu',
+  'pl',
+  'gr',
+  'no',
+  'se',
+  'dk',
+  'fi',
+  'ie',
+  'cdg',
+  'ory',
+  'lhr',
+  'lgw',
+  'stn',
+  'zrh',
+  'gva',
+  'fco',
+  'vce',
+  'mxp',
+  'flr',
+  'ber',
+  'muc',
+  'fra',
+  'ams',
+  'bru',
+  'vie',
+  'prg',
+  'bud',
+  'mad',
+  'bcn',
+  'lis',
+  'ath',
+  'dub',
+  'edi',
+  'man',
+]);
+
+/**
+ * Returns true when a free-text destination/origin matches a European/UK rail region,
+ * country, city, station, or common airport code.
+ */
+export function isEuropeanDestination(label: string): boolean {
+  const normalized = (label || '').trim().toLowerCase();
+  if (!normalized) return false;
+  if (EUROPEAN_LOCATION_KEYWORDS.some((kw) => normalized.includes(kw))) {
+    return true;
+  }
+  const tokens = normalized.split(/[^a-z0-9]+/).filter(Boolean);
+  return tokens.some((tok) => EUROPEAN_LOCATION_CODES.has(tok));
+}
+
+/**
+ * Clears incompatible service-specific origin/destination values when switching
+ * between services (for example, Dubai from Visa flow -> Rail Europe).
+ */
+export function resolveServiceSwitchDestination(
+  nextService: string,
+  currentDest: string,
+  currentOrigin: string
+): { destination: string; origin: string; clearedIncompatible: boolean } {
+  if (nextService !== 'Rail Europe') {
+    return {
+      destination: currentDest,
+      origin: currentOrigin,
+      clearedIncompatible: false,
+    };
+  }
+  const destTrimmed = (currentDest || '').trim();
+  const originTrimmed = (currentOrigin || '').trim();
+  const keepDest = !destTrimmed || isEuropeanDestination(destTrimmed);
+  const keepOrigin = !originTrimmed || isEuropeanDestination(originTrimmed);
+  return {
+    destination: keepDest ? currentDest : '',
+    origin: keepOrigin ? currentOrigin : '',
+    clearedIncompatible: !keepDest || !keepOrigin,
+  };
+}
+
 /**
  * Formats trip start/end ISO dates within Firestore's 40-char travelDate limit.
  */
@@ -168,6 +361,45 @@ export function formatINR(amount: number): string {
   }).format(safe);
 }
 
+const DUMMY_PHONE_SEQUENCES = new Set([
+  '0123456789',
+  '1234567890',
+  '9876543210',
+  '0987654321',
+  '1234512345',
+  '1212121212',
+  '0101010101',
+]);
+
+/**
+ * Validates Indian & international phone/WhatsApp numbers while rejecting
+ * non-phone characters, invalid lengths, repeated digits, and dummy sequences.
+ */
+export function validatePhoneNumber(raw: string): string | undefined {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) {
+    return 'Enter a valid 10–15 digit phone or WhatsApp number.';
+  }
+  if (!/^[+()\d\s-]+$/.test(trimmed)) {
+    return 'Enter digits only (spaces, +, -, and parentheses are allowed).';
+  }
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) {
+    return 'Enter a valid 10–15 digit phone or WhatsApp number.';
+  }
+  if (/^0{6,}/.test(digits)) {
+    return 'Enter a real phone or WhatsApp number (all-zero or placeholder values are not valid).';
+  }
+  const core10 = digits.slice(-10);
+  if (/^(\d)\1+$/.test(digits) || /^(\d)\1{9}$/.test(core10)) {
+    return 'Enter a real phone number (repeated digits like 0000000000 are not accepted).';
+  }
+  if (DUMMY_PHONE_SEQUENCES.has(core10) || DUMMY_PHONE_SEQUENCES.has(digits)) {
+    return 'Enter a real phone number (sequential placeholder numbers are not accepted).';
+  }
+  return undefined;
+}
+
 export function validateBookingForm(
   values: BookingFormValues,
   todayISO: string = new Date().toISOString().slice(0, 10)
@@ -183,9 +415,9 @@ export function validateBookingForm(
     errors.email = 'Enter a valid email address for visa and tracking updates.';
   }
 
-  const cleanedPhone = values.phone.replace(/[^\d]/g, '');
-  if (cleanedPhone.length < 10 || cleanedPhone.length > 15) {
-    errors.phone = 'Enter a valid 10–15 digit phone or WhatsApp number.';
+  const phoneError = validatePhoneNumber(values.phone);
+  if (phoneError) {
+    errors.phone = phoneError;
   }
 
   const cleanedPassport = values.passportNumber.trim().toUpperCase();
@@ -218,9 +450,9 @@ export function validateInquiryForm(values: InquiryFormValues): ValidationErrors
     errors.email = 'Please enter a valid email address.';
   }
 
-  const cleanedPhone = values.phone.replace(/[^\d]/g, '');
-  if (cleanedPhone.length < 10 || cleanedPhone.length > 15) {
-    errors.phone = 'Please enter a valid 10–15 digit phone number.';
+  const phoneError = validatePhoneNumber(values.phone);
+  if (phoneError) {
+    errors.phone = phoneError;
   }
 
   if (values.travelDate && values.endDate && values.endDate < values.travelDate) {

@@ -51,6 +51,32 @@ service cloud.firestore {
       return val is string && val.size() >= 5 && val.size() <= 120 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$');
     }
 
+    function isValidPhone(val) {
+      return val is string &&
+        val.size() >= 10 &&
+        val.size() <= 25 &&
+        val.matches('^[+(0-9][0-9\\s\\-()]{9,24}$') &&
+        val.matches('([^0-9]*[0-9]){10,15}[^0-9]*') &&
+        !val.matches('^[+\\s\\-()]*([0][\\s\\-()]*){6,}.*') &&
+        !val.matches('.*([0][\\s\\-()]*){10}$') &&
+        !val.matches('.*([1][\\s\\-()]*){10}$') &&
+        !val.matches('.*([2][\\s\\-()]*){10}$') &&
+        !val.matches('.*([3][\\s\\-()]*){10}$') &&
+        !val.matches('.*([4][\\s\\-()]*){10}$') &&
+        !val.matches('.*([5][\\s\\-()]*){10}$') &&
+        !val.matches('.*([6][\\s\\-()]*){10}$') &&
+        !val.matches('.*([7][\\s\\-()]*){10}$') &&
+        !val.matches('.*([8][\\s\\-()]*){10}$') &&
+        !val.matches('.*([9][\\s\\-()]*){10}$') &&
+        !val.matches('.*0[\\s\\-()]*1[\\s\\-()]*2[\\s\\-()]*3[\\s\\-()]*4[\\s\\-()]*5[\\s\\-()]*6[\\s\\-()]*7[\\s\\-()]*8[\\s\\-()]*9$') &&
+        !val.matches('.*1[\\s\\-()]*2[\\s\\-()]*3[\\s\\-()]*4[\\s\\-()]*5[\\s\\-()]*6[\\s\\-()]*7[\\s\\-()]*8[\\s\\-()]*9[\\s\\-()]*0$') &&
+        !val.matches('.*9[\\s\\-()]*8[\\s\\-()]*7[\\s\\-()]*6[\\s\\-()]*5[\\s\\-()]*4[\\s\\-()]*3[\\s\\-()]*2[\\s\\-()]*1[\\s\\-()]*0$') &&
+        !val.matches('.*0[\\s\\-()]*9[\\s\\-()]*8[\\s\\-()]*7[\\s\\-()]*6[\\s\\-()]*5[\\s\\-()]*4[\\s\\-()]*3[\\s\\-()]*2[\\s\\-()]*1$') &&
+        !val.matches('.*1[\\s\\-()]*2[\\s\\-()]*3[\\s\\-()]*4[\\s\\-()]*5[\\s\\-()]*1[\\s\\-()]*2[\\s\\-()]*3[\\s\\-()]*4[\\s\\-()]*5$') &&
+        !val.matches('.*1[\\s\\-()]*2[\\s\\-()]*1[\\s\\-()]*2[\\s\\-()]*1[\\s\\-()]*2[\\s\\-()]*1[\\s\\-()]*2[\\s\\-()]*1[\\s\\-()]*2$') &&
+        !val.matches('.*0[\\s\\-()]*1[\\s\\-()]*0[\\s\\-()]*1[\\s\\-()]*0[\\s\\-()]*1[\\s\\-()]*0[\\s\\-()]*1[\\s\\-()]*0[\\s\\-()]*1$');
+    }
+
     function isValidOptionalUrl(data, key) {
       return !(key in data) || (data[key] is string && data[key].size() <= 500);
     }
@@ -179,7 +205,7 @@ service cloud.firestore {
         data.destination is string && data.destination.size() >= 1 && data.destination.size() <= 120 &&
         data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
         isValidEmail(data.email) &&
-        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 25 &&
+        isValidPhone(data.phone) &&
         data.travelDate is string && data.travelDate.size() >= 1 && data.travelDate.size() <= 40 &&
         data.travelers is number && data.travelers >= 1 && data.travelers <= 50 &&
         data.details is string && data.details.size() >= 3 && data.details.size() <= 1000 &&
@@ -215,7 +241,7 @@ service cloud.firestore {
         data.doorstepPickup is bool &&
         data.travelerName is string && data.travelerName.size() >= 2 && data.travelerName.size() <= 100 &&
         isValidEmail(data.email) &&
-        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 25 &&
+        isValidPhone(data.phone) &&
         data.passportNumber is string && data.passportNumber.matches('^[A-Z0-9]{6,20}$') &&
         data.travelDate is string && data.travelDate.size() >= 1 && data.travelDate.size() <= 40 &&
         data.notes is string && data.notes.size() <= 1000 &&

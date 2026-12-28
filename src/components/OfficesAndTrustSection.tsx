@@ -22,6 +22,7 @@ import {
   InquiryFormValues,
   isRouteService,
   resolveBudgetEstimate,
+  resolveServiceSwitchDestination,
   validateInquiryForm,
   ValidationErrors,
 } from '../utils/bookingLogic';
@@ -305,16 +306,16 @@ export function OfficesAndTrustSection({
                 </div>
               </div>
 
-              {/* Clean Google Maps Link Panel with Architectural Street Grid */}
+              {/* Clean Google Maps Area Search Panel with Architectural Street Grid */}
               <div className="luxury-grid-navy relative mt-7 flex flex-col justify-between gap-4 overflow-hidden rounded-lg border border-[#1E3A5F] bg-[#0B192C] p-5 text-white sm:flex-row sm:items-center">
                 <div className="relative flex items-start gap-3">
                   <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#E5C158]" aria-hidden="true" />
                   <div>
                     <p className="font-display text-base font-medium text-white">
-                      Google Maps · Sawda Colony, Delhi
+                      Google Maps · Sawda Colony, Delhi (Area Search)
                     </p>
                     <p className="mt-0.5 text-xs text-white/75">
-                      PIN 110081 · Exact office pin link ready to open in Google Maps
+                      PIN 110081 · Opens locality search, not an exact building pin (call for doorstep directions)
                     </p>
                   </div>
                 </div>
@@ -322,9 +323,10 @@ export function OfficesAndTrustSection({
                   href={BRAND.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="Search Sawda Colony, Delhi 110081 locality on Google Maps"
                   className="relative inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md bg-[#C89B3C] px-4 py-2 text-xs font-semibold text-[#0B192C] whitespace-nowrap shrink-0 transition-colors hover:bg-[#E5C158]"
                 >
-                  Open Map
+                  Search Area
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </div>
@@ -501,7 +503,22 @@ export function OfficesAndTrustSection({
                         <select
                           id="inq-service"
                           value={form.service}
-                          onChange={(e) => setForm((f) => ({ ...f, service: e.target.value }))}
+                          onChange={(e) => {
+                            const nextService = e.target.value;
+                            setForm((f) => {
+                              const resolved = resolveServiceSwitchDestination(
+                                nextService,
+                                f.destination ?? '',
+                                f.origin ?? ''
+                              );
+                              return {
+                                ...f,
+                                service: nextService,
+                                destination: resolved.destination,
+                                origin: resolved.origin,
+                              };
+                            });
+                          }}
                           className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
                         >
                           {SERVICE_OPTIONS.map((svc) => (

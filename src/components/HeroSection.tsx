@@ -7,6 +7,7 @@ import {
   BUDGET_PRESETS,
   formatTravelDateRange,
   isRouteService,
+  resolveServiceSwitchDestination,
   TripPrefill,
 } from '../utils/bookingLogic';
 import { findLocationByLabelOrId } from '../utils/locationSearch';
@@ -192,7 +193,22 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
                       <select
                         id="hero-service"
                         value={selectedService}
-                        onChange={(e) => setSelectedService(e.target.value as ServiceType)}
+                        onChange={(e) => {
+                          const nextService = e.target.value as ServiceType;
+                          const resolved = resolveServiceSwitchDestination(
+                            nextService,
+                            destInput,
+                            originInput
+                          );
+                          setSelectedService(nextService);
+                          if (resolved.clearedIncompatible) {
+                            setDestInput(resolved.destination);
+                            setOriginInput(resolved.origin);
+                            if (!resolved.destination) {
+                              setSelectedLocation(null);
+                            }
+                          }
+                        }}
                         className="h-11 w-full appearance-none rounded-md border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm font-medium text-[#0B192C] transition-colors hover:border-[#C89B3C] focus:border-[#0B192C] focus:outline-none"
                       >
                         {HERO_SERVICES.map((svc) => (
