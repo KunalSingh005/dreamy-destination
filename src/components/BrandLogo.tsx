@@ -33,19 +33,21 @@ export function BrandLogo({ variant = 'light', size = 'md' }: BrandLogoProps) {
         </defs>
         {/* Stylized 'D' vertical pillar */}
         <path
-          d="M19 18C19 16.8954 19.8954 16 21 16H27.5C28.6046 16 29.5 16.8954 29.5 18V47C29.5 48.1046 28.6046 49 27.5 49H21C19.8954 49 19 48.1046 19 47V18Z"
+          d="M18.5 27.2C18.5 26.0954 19.3954 25.2 20.5 25.2H26.5C27.6046 25.2 28.5 26.0954 28.5 27.2V51.2C28.5 52.3046 27.6046 53.2 26.5 53.2H20.5C19.3954 53.2 18.5 52.3046 18.5 51.2V27.2Z"
           fill={stemColor}
         />
-        {/* Sweeping 'D' arc curving into soaring flight contrail */}
+        {/* Sweeping 'D' arc curving into soaring golden flight contrail */}
         <path
-          d="M24 49C39 50.5 49.5 42.5 50 31.5C50.5 21 41.5 14 25.5 12.2L15 9.8C28.5 14.8 40.5 20.5 40.5 31.5C40.5 40.8 33.8 45.8 24 46.2V49Z"
+          d="M25 53.2C41 53.9 52.2 45.6 52.4 33.8C52.6 23.2 44.6 16.8 31.6 15.5C38.8 19.6 43 25.2 42.8 33.8C42.6 43.2 35.6 49.4 25 50V53.2Z"
           fill={`url(#dd-gold-${variant})`}
         />
-        {/* Ascending jet silhouette at upper-left crest */}
-        <path
-          d="M6.2 7.1L14.2 10.6L16.5 8.1L17.9 9.0L15.4 12.0L18.4 14.8L16.7 15.8L13.2 12.9L9.8 14.7L8.7 13.8L11.2 11.4L5.2 8.7L6.2 7.1Z"
-          fill={stemColor}
-        />
+        {/* Crisp commercial airplane silhouette soaring off the golden arc */}
+        <g transform="translate(20.5 13.8) rotate(-66) scale(0.86)">
+          <path
+            d="M0 -10.8C1.0 -10.8 1.65 -9.5 1.65 -8.0V-2.6L10.4 2.4C10.9 2.7 11.0 3.3 10.7 3.8L10.2 4.5C9.95 4.85 9.5 4.95 9.1 4.75L1.65 1.9V6.8L4.9 9.0C5.15 9.18 5.25 9.5 5.15 9.8L4.95 10.35C4.85 10.65 4.5 10.8 4.2 10.65L0.9 9.35L0.45 10.75C0.35 11.0 -0.35 11.0 -0.45 10.75L-0.9 9.35L-4.2 10.65C-4.5 10.8 -4.85 10.65 -4.95 10.35L-5.15 9.8C-5.25 9.5 -5.15 9.18 -4.9 9.0L-1.65 6.8V1.9L-9.1 4.75C-9.5 4.95 -9.95 4.85 -10.2 4.5L-10.7 3.8C-11.0 3.3 -10.9 2.7 -10.4 2.4L-1.65 -2.6V-8.0C-1.65 -9.5 -1.0 -10.8 0 -10.8Z"
+            fill={stemColor}
+          />
+        </g>
       </svg>
       <span
         className={`font-display text-[19px] sm:text-xl font-semibold tracking-tight ${textColor}`}
