@@ -14,6 +14,14 @@ export const ADMIN_EMAILS: readonly string[] = [
 ];
 
 /**
+ * Owner email allowed to add, edit, delete, or sync live tour packages.
+ * Other admins keep read-only access to Tour Packages — mirrored verbatim in firestore.rules.
+ */
+export const PACKAGE_OWNER_EMAILS: readonly string[] = [
+  'kunalhlc10@gmail.com',
+];
+
+/**
  * Regex patterns & volumetric limits mirrored verbatim from firebase-blueprint.json & firestore.rules.
  */
 export const ID_REGEX = /^[a-zA-Z0-9_-]+$/;
@@ -52,6 +60,14 @@ export const FIELD_LIMITS = {
 export function isAdminEmail(email: string | null | undefined, emailVerified: boolean): boolean {
   if (!email || !emailVerified) return false;
   return ADMIN_EMAILS.includes(email.trim().toLowerCase());
+}
+
+export function isPackageOwnerEmail(
+  email: string | null | undefined,
+  emailVerified: boolean
+): boolean {
+  if (!email || !emailVerified) return false;
+  return PACKAGE_OWNER_EMAILS.includes(email.trim().toLowerCase());
 }
 
 export function resolveUserRole(params: {

@@ -3,12 +3,16 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
   Copy,
+  Database,
   Download,
   FileText,
   Lock,
   LogOut,
   MessageCircle,
+  Pencil,
+  Plus,
   Search,
+  ShieldCheck,
   Trash2,
   X,
 } from 'lucide-react';
@@ -16,11 +20,13 @@ import {
   BRAND,
   CustomerInquiry,
   InquiryStatus,
+  PackageCategory,
   TourPackage,
   VisaApplicationStatus,
   VisaBooking,
 } from '../data/visaData';
 import { PACKAGE_DETAILS } from '../data/packageDetails';
+import { PACKAGE_OWNER_EMAILS } from '../utils/authRoles';
 import { formatINR, inquiriesToCsv } from '../utils/bookingLogic';
 import {
   getPackageCardPriceLabel,
@@ -32,10 +38,65 @@ import {
   buildWhatsAppHref,
   detectInquiryLanguage,
 } from '../utils/whatsappReply';
+import { LocationAutocomplete } from './LocationAutocomplete';
+
+type EditablePackageCategory = Exclude<PackageCategory, 'All'>;
+
+interface PackageFormState {
+  title: string;
+  destination: string;
+  category: EditablePackageCategory;
+  duration: string;
+  priceINR: string;
+  priceNote: string;
+  accentCode: string;
+  highlightsText: string;
+  featured: boolean;
+}
+
+const PACKAGE_CATEGORIES: EditablePackageCategory[] = [
+  'International',
+  'Honeymoon',
+  'Family & Group',
+  'Domestic',
+];
+
+function emptyPackageForm(): PackageFormState {
+  return {
+    title: '',
+    destination: '',
+    category: 'International',
+    duration: '5 Days / 4 Nights',
+    priceINR: '',
+    priceNote: 'per person · double sharing',
+    accentCode: 'TRP',
+    highlightsText: 'Handpicked Hotel\nDaily Breakfast\nGuided Sightseeing',
+    featured: true,
+  };
+}
+
+function packageToForm(pkg: TourPackage): PackageFormState {
+  return {
+    title: pkg.title,
+    destination: pkg.destination,
+    category: pkg.category,
+    duration: pkg.duration,
+    priceINR: String(pkg.priceINR),
+    priceNote: pkg.priceNote,
+    accentCode: pkg.accentCode,
+    highlightsText: pkg.highlights.join('\n'),
+    featured: pkg.featured,
+  };
+}
 
 interface AdminDrawerProps {
   open: boolean;
   adminEmail?: string | null;
+  canEditPackages?: boolean;
+  packagesSynced?: boolean;
+  retiredPackageCount?: number;
+  syncingPackages?: boolean;
+  busyPkgId?: string | null;
   inquiries: CustomerInquiry[];
   packages: TourPackage[];
   bookings: VisaBooking[];
@@ -44,6 +105,11 @@ interface AdminDrawerProps {
   onUpdateInquiryStatus: (id: string, status: InquiryStatus) => void;
   onDeleteInquiry: (id: string) => void;
   onUpdateBookingStatus: (trackingId: string, status: VisaApplicationStatus) => void;
+  onSeedPackages?: () => void;
+  onCleanupRetiredPackages?: () => void;
+  onAddPackage?: (pkg: TourPackage) => Promise<boolean>;
+  onUpdatePackage?: (pkg: TourPackage) => Promise<boolean>;
+  onDeletePackage?: (pkgId: string) => Promise<boolean>;
   onViewPackageQuote?: (pkg: TourPackage) => void;
 }
 
@@ -59,6 +125,11 @@ const VISA_STAGES: VisaApplicationStatus[] = [
 export function AdminDrawer({
   open,
   adminEmail,
+  canEditPackages = false,
+  packagesSynced = false,
+  retiredPackageCount = 0,
+  syncingPackages = false,
+  busyPkgId = null,
   inquiries,
   packages,
   bookings,
@@ -67,11 +138,122 @@ export function AdminDrawer({
   onUpdateInquiryStatus,
   onDeleteInquiry,
   onUpdateBookingStatus,
+  onSeedPackages,
+  onCleanupRetiredPackages,
+  onAddPackage,
+  onUpdatePackage,
+  onDeletePackage,
   onViewPackageQuote,
 }: AdminDrawerProps) {
   const [tab, setTab] = useState<'inquiries' | 'packages' | 'visas'>('inquiries');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | InquiryStatus>('All');
+
+  // Owner-only tour package editor state
+  const [editingPkgId, setEditingPkgId] = useState<string | null>(null);
+  const [addingPkg, setAddingPkg] = useState(false);
+  const [pkgForm, setPkgForm] = useState<PackageFormState>(() => emptyPackageForm());
+  const [pkgFormError, setPkgFormError] = useState<string | null>(null);
+  const [confirmDeletePkgId, setConfirmDeletePkgId] = useState<string | null>(null);
+
+  function startAddPackage() {
+    if (!canEditPackages) return;
+    setConfirmDeletePkgId(null);
+    setEditingPkgId(null);
+    setPkgForm(emptyPackageForm());
+    setPkgFormError(null);
+    setAddingPkg(true);
+  }
+
+  function startEditPackage(pkg: TourPackage) {
+    if (!canEditPackages) return;
+    setConfirmDeletePkgId(null);
+    setAddingPkg(false);
+    setPkgForm(packageToForm(pkg));
+    setPkgFormError(null);
+    setEditingPkgId(pkg.id);
+  }
+
+  function cancelPackageForm() {
+    setAddingPkg(false);
+    setEditingPkgId(null);
+    setPkgFormError(null);
+  }
+
+  async function submitPackageForm(e: React.FormEvent, existingPkg?: TourPackage) {
+    e.preventDefault();
+    if (!canEditPackages) return;
+    const title = pkgForm.title.trim();
+    const destination = pkgForm.destination.trim();
+    const duration = pkgForm.duration.trim();
+    const priceNum = Number(pkgForm.priceINR);
+    const highlights = pkgForm.highlightsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 12);
+
+    if (title.length < 2) {
+      setPkgFormError('Please enter a package title (at least 2 characters).');
+      return;
+    }
+    if (destination.length < 2) {
+      setPkgFormError('Please enter a destination.');
+      return;
+    }
+    if (duration.length < 2) {
+      setPkgFormError('Please enter a duration (e.g. 5 Days / 4 Nights).');
+      return;
+    }
+    if (!Number.isFinite(priceNum) || priceNum <= 0 || priceNum > 10000000) {
+      setPkgFormError('Please enter a valid price in INR.');
+      return;
+    }
+    if (highlights.length === 0) {
+      setPkgFormError('Please add at least one highlight line.');
+      return;
+    }
+
+    setPkgFormError(null);
+
+    if (existingPkg) {
+      const updated: TourPackage = {
+        ...existingPkg,
+        title,
+        destination,
+        category: pkgForm.category,
+        duration,
+        priceINR: Math.round(priceNum),
+        priceNote: pkgForm.priceNote.trim(),
+        accentCode: pkgForm.accentCode.trim().toUpperCase().slice(0, 10) || existingPkg.accentCode,
+        highlights,
+        featured: pkgForm.featured,
+      };
+      const ok = await onUpdatePackage?.(updated);
+      if (ok) cancelPackageForm();
+    } else {
+      const slug = title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 32);
+      const id = `pkg-${slug || 'custom'}-${Date.now().toString(36).slice(-4)}`;
+      const created: TourPackage = {
+        id,
+        title,
+        destination,
+        category: pkgForm.category,
+        duration,
+        priceINR: Math.round(priceNum),
+        priceNote: pkgForm.priceNote.trim() || 'per person',
+        accentCode: pkgForm.accentCode.trim().toUpperCase().slice(0, 10) || 'TRP',
+        highlights,
+        featured: pkgForm.featured,
+      };
+      const ok = await onAddPackage?.(created);
+      if (ok) cancelPackageForm();
+    }
+  }
 
 
 
@@ -531,22 +713,246 @@ export function AdminDrawer({
                 </div>
               ) : tab === 'packages' ? (
                 <div className="space-y-4">
-                  <div className="flex items-start gap-2.5 rounded-lg border border-[#C89B3C]/45 bg-[#FBF6E9]/70 px-3.5 py-3 text-xs text-[#0B192C]">
-                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#A67B1F]" aria-hidden="true" />
-                    <div>
-                      <p className="font-semibold">Live Website Packages Locked</p>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-[#475569]">
-                        Tour packages are managed only from the website code so accidental edits or
-                        deletes from the Admin Panel never affect the live site. You can view and
-                        share Quote / PDF brochures below.
-                      </p>
+                  {canEditPackages ? (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-[#C89B3C]/50 bg-[#FBF6E9]/80 px-3.5 py-3 text-xs text-[#0B192C]">
+                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                          <ShieldCheck
+                            className="mt-0.5 h-4 w-4 shrink-0 text-[#A67B1F]"
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <p className="font-semibold">Owner Access Enabled</p>
+                            <p className="mt-0.5 text-[11px] leading-relaxed text-[#475569]">
+                              Only your account can edit live tour packages. Changes save to cloud
+                              and appear instantly for all visitors. Other admins have read-only
+                              access.
+                            </p>
+                          </div>
+                        </div>
+                        {onAddPackage && !addingPkg && (
+                          <button
+                            type="button"
+                            onClick={startAddPackage}
+                            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-[#0B192C] px-3 text-xs font-semibold text-[#E5C158] hover:bg-[#132945]"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            Add Package
+                          </button>
+                        )}
+                      </div>
+
+                      {(!packagesSynced || retiredPackageCount > 0) && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E2E7EF] bg-[#F8F9FB] px-3.5 py-2.5 text-[11px] text-[#475569]">
+                          <span>
+                            {!packagesSynced
+                              ? 'Live cloud database is empty — showing starter packages from code.'
+                              : `${retiredPackageCount} old retired package${
+                                  retiredPackageCount === 1 ? '' : 's'
+                                } still exist in the cloud database (hidden from live site).`}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            {!packagesSynced && onSeedPackages && (
+                              <button
+                                type="button"
+                                disabled={syncingPackages}
+                                onClick={onSeedPackages}
+                                className="inline-flex h-7 items-center gap-1.5 rounded border border-[#C89B3C] bg-white px-2.5 text-[11px] font-semibold text-[#0B192C] hover:bg-[#FBF6E9] disabled:opacity-50"
+                              >
+                                <Database className="h-3 w-3 text-[#A67B1F]" aria-hidden="true" />
+                                {syncingPackages ? 'Syncing...' : 'Sync Starter Packages'}
+                              </button>
+                            )}
+                            {retiredPackageCount > 0 && onCleanupRetiredPackages && (
+                              <button
+                                type="button"
+                                disabled={syncingPackages}
+                                onClick={onCleanupRetiredPackages}
+                                className="inline-flex h-7 items-center gap-1.5 rounded border border-[#FECACA] bg-white px-2.5 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-50"
+                              >
+                                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                                {syncingPackages
+                                  ? 'Cleaning...'
+                                  : `Remove ${retiredPackageCount} Old`}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {addingPkg && (
+                        <form
+                          onSubmit={(e) => void submitPackageForm(e)}
+                          className="space-y-3 rounded-lg border border-[#0B192C]/25 bg-white p-4 shadow-sm"
+                        >
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-semibold text-[#0B192C]">
+                              Add New Live Tour Package
+                            </p>
+                            <button
+                              type="button"
+                              onClick={cancelPackageForm}
+                              className="text-xs font-medium text-[#64748B] hover:text-[#0B192C]"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="block text-[11px] font-medium text-[#475569]">
+                              Title
+                              <input
+                                type="text"
+                                value={pkgForm.title}
+                                onChange={(e) =>
+                                  setPkgForm((f) => ({ ...f, title: e.target.value }))
+                                }
+                                placeholder="e.g. Bali Tropical Escape 5N/6D"
+                                className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                              />
+                            </label>
+                            <div className="text-[11px] font-medium text-[#475569]">
+                              <label htmlFor="pkg-add-destination" className="block">
+                                Destination
+                              </label>
+                              <LocationAutocomplete
+                                id="pkg-add-destination"
+                                value={pkgForm.destination}
+                                onChange={(val) =>
+                                  setPkgForm((f) => ({ ...f, destination: val }))
+                                }
+                                variant="compact"
+                                placeholder="Search or type destination"
+                                className="mt-1"
+                              />
+                            </div>
+                            <label className="block text-[11px] font-medium text-[#475569]">
+                              Category
+                              <select
+                                value={pkgForm.category}
+                                onChange={(e) =>
+                                  setPkgForm((f) => ({
+                                    ...f,
+                                    category: e.target.value as EditablePackageCategory,
+                                  }))
+                                }
+                                className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] bg-white px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                              >
+                                {PACKAGE_CATEGORIES.map((cat) => (
+                                  <option key={cat} value={cat}>
+                                    {cat}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className="block text-[11px] font-medium text-[#475569]">
+                              Duration
+                              <input
+                                type="text"
+                                value={pkgForm.duration}
+                                onChange={(e) =>
+                                  setPkgForm((f) => ({ ...f, duration: e.target.value }))
+                                }
+                                placeholder="6 Days / 5 Nights"
+                                className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                              />
+                            </label>
+                            <label className="block text-[11px] font-medium text-[#475569]">
+                              Price (INR)
+                              <input
+                                type="number"
+                                min={1}
+                                value={pkgForm.priceINR}
+                                onChange={(e) =>
+                                  setPkgForm((f) => ({ ...f, priceINR: e.target.value }))
+                                }
+                                placeholder="45000"
+                                className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                              />
+                            </label>
+                            <label className="block text-[11px] font-medium text-[#475569]">
+                              Code (3 letters)
+                              <input
+                                type="text"
+                                maxLength={10}
+                                value={pkgForm.accentCode}
+                                onChange={(e) =>
+                                  setPkgForm((f) => ({ ...f, accentCode: e.target.value }))
+                                }
+                                placeholder="DXB"
+                                className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] px-2.5 font-mono text-xs uppercase text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                              />
+                            </label>
+                          </div>
+                          <label className="block text-[11px] font-medium text-[#475569]">
+                            Price Note
+                            <input
+                              type="text"
+                              value={pkgForm.priceNote}
+                              onChange={(e) =>
+                                setPkgForm((f) => ({ ...f, priceNote: e.target.value }))
+                              }
+                              placeholder="per person · double sharing"
+                              className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                            />
+                          </label>
+                          <label className="block text-[11px] font-medium text-[#475569]">
+                            Highlights (one per line)
+                            <textarea
+                              rows={3}
+                              value={pkgForm.highlightsText}
+                              onChange={(e) =>
+                                setPkgForm((f) => ({ ...f, highlightsText: e.target.value }))
+                              }
+                              className="mt-1 w-full rounded-md border border-[#CBD5E1] p-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                            />
+                          </label>
+                          {pkgFormError && (
+                            <p className="text-[11px] font-medium text-[#B91C1C]">{pkgFormError}</p>
+                          )}
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={cancelPackageForm}
+                              className="inline-flex h-8 items-center rounded border border-[#CBD5E1] px-3 text-xs font-medium text-[#475569] hover:text-[#0B192C]"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={busyPkgId !== null}
+                              className="inline-flex h-8 items-center rounded bg-[#0B192C] px-3.5 text-xs font-semibold text-[#E5C158] hover:bg-[#132945] disabled:opacity-50"
+                            >
+                              {busyPkgId ? 'Saving...' : 'Save Live Package'}
+                            </button>
+                          </div>
+                        </form>
+                      )}
                     </div>
-                  </div>
+                  ) : (
+                    <div className="flex items-start gap-2.5 rounded-lg border border-[#C89B3C]/45 bg-[#FBF6E9]/70 px-3.5 py-3 text-xs text-[#0B192C]">
+                      <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#A67B1F]" aria-hidden="true" />
+                      <div>
+                        <p className="font-semibold">Owner-Only Editing Locked</p>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#475569]">
+                          Only the owner account (
+                          <span className="font-mono text-[#0B192C]">
+                            {PACKAGE_OWNER_EMAILS[0]}
+                          </span>
+                          ) can add, edit, or delete live tour packages. Your account has read-only
+                          access — you can still view and share Quote / PDF brochures below.
+                        </p>
+                      </div>
+                    </div>
+                  )}
 
                   {packages.map((pkg) => {
                     const detail = PACKAGE_DETAILS[pkg.id];
                     const normalized = normalizePackageDisplay(pkg, detail);
                     const { priceLabel } = getPackageCardPriceLabel(pkg, detail);
+                    const isEditing = canEditPackages && editingPkgId === pkg.id;
+                    const isConfirmDelete = canEditPackages && confirmDeletePkgId === pkg.id;
+                    const isBusy = busyPkgId === pkg.id;
+
                     return (
                       <article
                         key={pkg.id}
@@ -564,17 +970,192 @@ export function AdminDrawer({
                               {priceLabel}
                             </p>
                           </div>
-                          {detail && onViewPackageQuote && (
-                            <button
-                              type="button"
-                              onClick={() => onViewPackageQuote(pkg)}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 text-xs font-semibold text-[#0B192C] hover:bg-[#F5E9C8]"
-                            >
-                              <FileText className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
-                              Quote / PDF
-                            </button>
-                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {detail && onViewPackageQuote && (
+                              <button
+                                type="button"
+                                onClick={() => onViewPackageQuote(pkg)}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-2.5 text-xs font-semibold text-[#0B192C] hover:bg-[#F5E9C8]"
+                              >
+                                <FileText className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
+                                Quote / PDF
+                              </button>
+                            )}
+                            {canEditPackages && onUpdatePackage && !isEditing && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => startEditPackage(pkg)}
+                                aria-label={`Edit ${normalized.title}`}
+                                className="inline-flex h-8 items-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2.5 text-xs font-medium text-[#0B192C] hover:border-[#0B192C] disabled:opacity-50"
+                              >
+                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                Edit
+                              </button>
+                            )}
+                            {canEditPackages && onDeletePackage && !isConfirmDelete && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => {
+                                  cancelPackageForm();
+                                  setConfirmDeletePkgId(pkg.id);
+                                }}
+                                aria-label={`Delete ${normalized.title}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent text-[#64748B] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#B91C1C] disabled:opacity-50"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
                         </div>
+
+                        {isConfirmDelete && (
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+                            <span>Remove this package from the live website?</span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeletePkgId(null)}
+                                className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#475569] hover:text-[#0B192C]"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => {
+                                  void onDeletePackage?.(pkg.id).then((ok) => {
+                                    if (ok) setConfirmDeletePkgId(null);
+                                  });
+                                }}
+                                className="rounded bg-[#B91C1C] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#991B1B] disabled:opacity-50"
+                              >
+                                {isBusy ? 'Deleting...' : 'Confirm Delete'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {isEditing && (
+                          <form
+                            onSubmit={(e) => void submitPackageForm(e, pkg)}
+                            className="mt-3 space-y-3 rounded-lg border border-[#0B192C]/20 bg-white p-3.5"
+                          >
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <label className="block text-[11px] font-medium text-[#475569]">
+                                Title
+                                <input
+                                  type="text"
+                                  value={pkgForm.title}
+                                  onChange={(e) =>
+                                    setPkgForm((f) => ({ ...f, title: e.target.value }))
+                                  }
+                                  className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                />
+                              </label>
+                              <div className="text-[11px] font-medium text-[#475569]">
+                                <label htmlFor={`pkg-dest-${pkg.id}`} className="block">
+                                  Destination
+                                </label>
+                                <LocationAutocomplete
+                                  id={`pkg-dest-${pkg.id}`}
+                                  value={pkgForm.destination}
+                                  onChange={(val) =>
+                                    setPkgForm((f) => ({ ...f, destination: val }))
+                                  }
+                                  variant="compact"
+                                  className="mt-1"
+                                />
+                              </div>
+                              <label className="block text-[11px] font-medium text-[#475569]">
+                                Category
+                                <select
+                                  value={pkgForm.category}
+                                  onChange={(e) =>
+                                    setPkgForm((f) => ({
+                                      ...f,
+                                      category: e.target.value as EditablePackageCategory,
+                                    }))
+                                  }
+                                  className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] bg-white px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                >
+                                  {PACKAGE_CATEGORIES.map((cat) => (
+                                    <option key={cat} value={cat}>
+                                      {cat}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                              <label className="block text-[11px] font-medium text-[#475569]">
+                                Duration
+                                <input
+                                  type="text"
+                                  value={pkgForm.duration}
+                                  onChange={(e) =>
+                                    setPkgForm((f) => ({ ...f, duration: e.target.value }))
+                                  }
+                                  className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                />
+                              </label>
+                              <label className="block text-[11px] font-medium text-[#475569]">
+                                Price (INR)
+                                <input
+                                  type="number"
+                                  min={1}
+                                  value={pkgForm.priceINR}
+                                  onChange={(e) =>
+                                    setPkgForm((f) => ({ ...f, priceINR: e.target.value }))
+                                  }
+                                  className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                />
+                              </label>
+                              <label className="block text-[11px] font-medium text-[#475569]">
+                                Price Note
+                                <input
+                                  type="text"
+                                  value={pkgForm.priceNote}
+                                  onChange={(e) =>
+                                    setPkgForm((f) => ({ ...f, priceNote: e.target.value }))
+                                  }
+                                  className="mt-1 h-9 w-full rounded-md border border-[#CBD5E1] px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                />
+                              </label>
+                            </div>
+                            <label className="block text-[11px] font-medium text-[#475569]">
+                              Highlights (one per line)
+                              <textarea
+                                rows={3}
+                                value={pkgForm.highlightsText}
+                                onChange={(e) =>
+                                  setPkgForm((f) => ({ ...f, highlightsText: e.target.value }))
+                                }
+                                className="mt-1 w-full rounded-md border border-[#CBD5E1] p-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                              />
+                            </label>
+                            {pkgFormError && (
+                              <p className="text-[11px] font-medium text-[#B91C1C]">
+                                {pkgFormError}
+                              </p>
+                            )}
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={cancelPackageForm}
+                                className="inline-flex h-8 items-center rounded border border-[#CBD5E1] px-3 text-xs font-medium text-[#475569] hover:text-[#0B192C]"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={isBusy}
+                                className="inline-flex h-8 items-center rounded bg-[#0B192C] px-3.5 text-xs font-semibold text-[#E5C158] hover:bg-[#132945] disabled:opacity-50"
+                              >
+                                {isBusy ? 'Saving...' : 'Save Changes Live'}
+                              </button>
+                            </div>
+                          </form>
+                        )}
                       </article>
                     );
                   })}

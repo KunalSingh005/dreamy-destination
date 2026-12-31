@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { auth, googleProvider } from '../utils/firebase';
-import { isAdminEmail, resolveUserRole } from '../utils/authRoles';
+import { isAdminEmail, isPackageOwnerEmail, resolveUserRole } from '../utils/authRoles';
 import { checkAdminDocument, upsertUserProfile } from '../utils/firestoreService';
 
 export interface AuthContextValue {
@@ -9,6 +9,7 @@ export interface AuthContextValue {
   authReady: boolean;
   role: 'admin' | 'customer' | 'guest';
   isAdmin: boolean;
+  canEditPackages: boolean;
   signingIn: boolean;
   authError: string | null;
   clearAuthError: () => void;
@@ -106,19 +107,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRole('guest');
   }, []);
 
+  const canEditPackages =
+    role === 'admin' && isPackageOwnerEmail(user?.email, Boolean(user?.emailVerified));
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       authReady,
       role,
       isAdmin: role === 'admin',
+      canEditPackages,
       signingIn,
       authError,
       clearAuthError,
       loginWithGoogle,
       logout,
     }),
-    [user, authReady, role, signingIn, authError, clearAuthError, loginWithGoogle, logout]
+    [user, authReady, role, canEditPackages, signingIn, authError, clearAuthError, loginWithGoogle, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

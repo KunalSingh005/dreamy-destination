@@ -6,6 +6,7 @@ import {
   INITIAL_PACKAGES,
   InquiryStatus,
   PolicyKey,
+  RETIRED_PACKAGE_IDS,
   ServiceType,
   TourPackage,
   VisaApplicationStatus,
@@ -18,16 +19,22 @@ import { useAuth } from './context/AuthContext';
 import {
   createBookingWithPublicTracking,
   createInquiryDoc,
+  createPackageDoc,
   deleteInquiryDoc,
+  deletePackageDoc,
+  deletePackagesByIds,
   fetchPublicTrackingById,
   fetchUserBookings,
   fetchUserChecklists,
   fetchUserInquiries,
   saveUserChecklist,
+  seedStarterPackages,
   subscribeAllBookings,
   subscribeAllInquiries,
+  subscribePublicPackages,
   updateBookingStatusAtomic,
   updateInquiryStatusDoc,
+  updatePackageDoc,
 } from './utils/firestoreService';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
@@ -47,11 +54,17 @@ import { WhatsAppButton } from './components/WhatsAppButton';
 import { Footer } from './components/Footer';
 import { ContentProtection } from './components/ContentProtection';
 
-export default function App() {
-  const { user, authReady, isAdmin, logout } = useAuth();
+const RETIRED_PACKAGE_SET = new Set<string>(RETIRED_PACKAGE_IDS);
 
-  // Tour packages are intentionally locked to source code so Admin Panel edits cannot alter the live website.
-  const packages = INITIAL_PACKAGES;
+export default function App() {
+  const { user, authReady, isAdmin, canEditPackages, logout } = useAuth();
+
+  // Live packages sync from Firestore; retired legacy IDs stay hidden until owner removes them from DB.
+  const [packages, setPackages] = useState<TourPackage[]>(INITIAL_PACKAGES);
+  const [packagesSynced, setPackagesSynced] = useState(false);
+  const [retiredDbPackageIds, setRetiredDbPackageIds] = useState<string[]>([]);
+  const [syncingPackages, setSyncingPackages] = useState(false);
+  const [busyPkgId, setBusyPkgId] = useState<string | null>(null);
 
   const [adminInquiries, setAdminInquiries] = useState<CustomerInquiry[]>([]);
   const [adminBookings, setAdminBookings] = useState<VisaBooking[]>([]);
@@ -92,6 +105,28 @@ export default function App() {
   const handleCopyBlocked = useCallback(() => {
     showToast('Content copying is disabled on this website.');
   }, [showToast]);
+
+  // Keep public tour packages synced live across all visitors & devices
+  useEffect(() => {
+    const unsubscribe = subscribePublicPackages(
+      (remote) => {
+        const retiredIds = remote.filter((p) => RETIRED_PACKAGE_SET.has(p.id)).map((p) => p.id);
+        const activeRemote = remote.filter((p) => !RETIRED_PACKAGE_SET.has(p.id));
+        setRetiredDbPackageIds(retiredIds);
+        if (activeRemote.length > 0) {
+          setPackages(activeRemote);
+          setPackagesSynced(true);
+        } else {
+          setPackages(INITIAL_PACKAGES);
+          setPackagesSynced(false);
+        }
+      },
+      () => {
+        // Keep starter packages visible if Firestore subscription briefly fails
+      }
+    );
+    return unsubscribe;
+  }, []);
 
   // Load role-scoped data when auth state settles; admins get live listeners across devices
   useEffect(() => {
@@ -420,6 +455,102 @@ export default function App() {
     [isAdmin, adminBookings, userBookings, showToast]
   );
 
+  const handleSeedPackages = useCallback(async () => {
+    if (!canEditPackages) return;
+    setSyncingPackages(true);
+    try {
+      const saved = await seedStarterPackages(INITIAL_PACKAGES);
+      setPackages(saved);
+      setPackagesSynced(true);
+      showToast('Starter packages synced to live website.');
+    } catch {
+      showToast('Could not sync packages. Only the owner account can modify packages.');
+    } finally {
+      setSyncingPackages(false);
+    }
+  }, [canEditPackages, showToast]);
+
+  const handleCleanupRetiredPackages = useCallback(async () => {
+    if (!canEditPackages || retiredDbPackageIds.length === 0) return;
+    setSyncingPackages(true);
+    try {
+      const removed = await deletePackagesByIds(retiredDbPackageIds);
+      setRetiredDbPackageIds([]);
+      showToast(`Removed ${removed} old package${removed === 1 ? '' : 's'} from database.`);
+    } catch {
+      showToast('Could not remove old packages. Please try again.');
+    } finally {
+      setSyncingPackages(false);
+    }
+  }, [canEditPackages, retiredDbPackageIds, showToast]);
+
+  const handleAddPackage = useCallback(
+    async (pkg: TourPackage): Promise<boolean> => {
+      if (!canEditPackages) return false;
+      setBusyPkgId(pkg.id);
+      try {
+        const saved = await createPackageDoc(pkg);
+        setPackages((prev) =>
+          packagesSynced ? [saved, ...prev.filter((p) => p.id !== saved.id)] : [saved, ...prev]
+        );
+        setPackagesSynced(true);
+        showToast(`Added "${saved.title}" to the live website.`);
+        return true;
+      } catch {
+        showToast('Could not add package. Please try again.');
+        return false;
+      } finally {
+        setBusyPkgId(null);
+      }
+    },
+    [canEditPackages, packagesSynced, showToast]
+  );
+
+  const handleUpdatePackage = useCallback(
+    async (pkg: TourPackage): Promise<boolean> => {
+      if (!canEditPackages) return false;
+      setBusyPkgId(pkg.id);
+      const prev = packages;
+      setPackages((cur) => cur.map((p) => (p.id === pkg.id ? pkg : p)));
+      try {
+        const saved = packagesSynced ? await updatePackageDoc(pkg) : await createPackageDoc(pkg);
+        setPackages((cur) => cur.map((p) => (p.id === saved.id ? saved : p)));
+        setPackagesSynced(true);
+        showToast(`Updated "${saved.title}" live.`);
+        return true;
+      } catch {
+        setPackages(prev);
+        showToast('Could not update package. Please try again.');
+        return false;
+      } finally {
+        setBusyPkgId(null);
+      }
+    },
+    [canEditPackages, packages, packagesSynced, showToast]
+  );
+
+  const handleDeletePackage = useCallback(
+    async (pkgId: string): Promise<boolean> => {
+      if (!canEditPackages) return false;
+      setBusyPkgId(pkgId);
+      const prev = packages;
+      const targetTitle = prev.find((p) => p.id === pkgId)?.title ?? 'package';
+      setPackages((cur) => cur.filter((p) => p.id !== pkgId));
+      try {
+        await deletePackageDoc(pkgId);
+        showToast(`Deleted "${targetTitle}" from the live website.`);
+        return true;
+      } catch {
+        setPackages(prev);
+        showToast('Could not delete package. Please try again.');
+        return false;
+      } finally {
+        setBusyPkgId(null);
+      }
+    },
+    [canEditPackages, packages, showToast]
+  );
+
   const newInquiryCount = useMemo(
     () => (isAdmin ? adminInquiries.filter((i) => i.status === 'New').length : 0),
     [isAdmin, adminInquiries]
@@ -562,6 +693,11 @@ export default function App() {
           <AdminDrawer
             open={adminOpen}
             adminEmail={user?.email}
+            canEditPackages={canEditPackages}
+            packagesSynced={packagesSynced}
+            retiredPackageCount={retiredDbPackageIds.length}
+            syncingPackages={syncingPackages}
+            busyPkgId={busyPkgId}
             inquiries={adminInquiries}
             packages={packages}
             bookings={adminBookings}
@@ -570,6 +706,11 @@ export default function App() {
             onUpdateInquiryStatus={(id, status) => void handleUpdateInquiryStatus(id, status)}
             onDeleteInquiry={(id) => void handleDeleteInquiry(id)}
             onUpdateBookingStatus={(id, status) => void handleUpdateBookingStatus(id, status)}
+            onSeedPackages={() => void handleSeedPackages()}
+            onCleanupRetiredPackages={() => void handleCleanupRetiredPackages()}
+            onAddPackage={handleAddPackage}
+            onUpdatePackage={handleUpdatePackage}
+            onDeletePackage={handleDeletePackage}
             onViewPackageQuote={(pkg) => {
               setAdminOpen(false);
               setDetailPackage(pkg);

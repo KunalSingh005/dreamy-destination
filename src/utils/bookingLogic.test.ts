@@ -300,28 +300,34 @@ test('validatePhoneNumber rejects dummy/repeated/invalid phones and allows valid
 
 test('firestore.rules isValidPhone RE2 patterns match client phone validation', () => {
   const rulesText = fs.readFileSync(path.resolve('firestore.rules'), 'utf8');
-  const fnMatch = rulesText.match(/function isValidPhone\(val\)\s*\{([\s\S]*?)\n {4}\}/);
-  assert.ok(fnMatch, 'Missing isValidPhone helper in firestore.rules');
-  const body = fnMatch[1];
+  const phoneFnMatch = rulesText.match(/function isValidPhone\(val\)\s*\{([\s\S]*?)\n {4}\}/);
+  const digitsFnMatch = rulesText.match(/function isValidPhoneDigits\(d\)\s*\{([\s\S]*?)\n {4}\}/);
+  assert.ok(phoneFnMatch, 'Missing isValidPhone helper in firestore.rules');
+  assert.ok(digitsFnMatch, 'Missing isValidPhoneDigits helper in firestore.rules');
 
-  const positivePatterns: RegExp[] = [];
-  const negativePatterns: RegExp[] = [];
-  for (const line of body.split('\n')) {
-    const m = line.match(/(!)?val\.matches\('((?:\\.|[^'])+)'\)/);
+  const formatMatch = phoneFnMatch[1].match(/val\.matches\('((?:\\.|[^'])+)'\)/);
+  assert.ok(formatMatch, 'Missing format regex in isValidPhone');
+  const formatRe = new RegExp(`^(?:${formatMatch[1].replace(/\\\\/g, '\\')})$`);
+
+  const negativeDigitPatterns: RegExp[] = [];
+  for (const line of digitsFnMatch[1].split('\n')) {
+    const m = line.match(/!d\.matches\('((?:\\.|[^'])+)'\)/);
     if (!m) continue;
-    const isNegated = Boolean(m[1]);
-    const unescaped = m[2].replace(/\\\\/g, '\\');
-    const re = new RegExp(`^(?:${unescaped})$`);
-    if (isNegated) negativePatterns.push(re);
-    else positivePatterns.push(re);
+    negativeDigitPatterns.push(new RegExp(`^(?:${m[1].replace(/\\\\/g, '\\')})$`));
   }
-  assert.ok(positivePatterns.length >= 2 && negativePatterns.length >= 10);
+  assert.ok(negativeDigitPatterns.length >= 3);
 
-  const serverAccepts = (val: string) =>
-    val.length >= 10 &&
-    val.length <= 25 &&
-    positivePatterns.every((re) => re.test(val)) &&
-    negativePatterns.every((re) => !re.test(val));
+  const serverAccepts = (val: string) => {
+    const d = val.replace(/[^0-9]/g, '');
+    return (
+      val.length >= 10 &&
+      val.length <= 25 &&
+      formatRe.test(val) &&
+      d.length >= 10 &&
+      d.length <= 15 &&
+      negativeDigitPatterns.every((re) => !re.test(d))
+    );
+  };
 
   for (const bad of INVALID_PHONES) {
     assert.equal(serverAccepts(bad), false, `Firestore rule should reject ${JSON.stringify(bad)}`);

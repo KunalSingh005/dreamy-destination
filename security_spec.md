@@ -6,7 +6,7 @@
 3. **Public Tracking Split**: `/trackingPublic/{trackingId}` contains zero PII (no name, email, phone, passport) and supports single-doc `get` by exact ID only (`allow list: if false`).
 4. **Atomic Booking + Tracking Creation**: Creating `/bookings/{trackingId}` requires `/trackingPublic/{trackingId}` in the same batch (`existsAfter`), and vice versa.
 5. **Immutable Identity & Server Timestamps**: `ownerUid`, `id`/`trackingId`, and `createdAt` cannot change on update. `createdAt`/`updatedAt` must equal `request.time`.
-6. **Public Catalog Control**: `/packages/{packageId}` is publicly readable with no PII, and writable strictly by verified admins.
+6. **Public Catalog Control**: `/packages/{packageId}` is publicly readable with no PII, and writable strictly by the verified package owner (`kunalhlc10@gmail.com`). Other admins (`destinationdreamyy@gmail.com` or `/admins/{uid}`) have read-only access to tour packages.
 7. **Status Integrity**: Customers can create inquiries only with `status == 'New'` and bookings only with `status == 'Documents Received'`. Only admins can advance statuses.
 
 ## Dirty Dozen Adversarial Payloads (Must All Be Denied)

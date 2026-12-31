@@ -47,34 +47,33 @@ service cloud.firestore {
       );
     }
 
+    function isPackageOwner() {
+      return isVerified() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() in [
+          'kunalhlc10@gmail.com'
+        ];
+    }
+
     function isValidEmail(val) {
       return val is string && val.size() >= 5 && val.size() <= 120 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$');
+    }
+
+    function isValidPhoneDigits(d) {
+      return d.size() >= 10 &&
+        d.size() <= 15 &&
+        !d.matches('^0{6,}.*') &&
+        !d.matches('.*(0{10}|1{10}|2{10}|3{10}|4{10}|5{10}|6{10}|7{10}|8{10}|9{10})$') &&
+        !d.matches('.*(0123456789|1234567890|9876543210|0987654321|1234512345|1212121212|0101010101)$');
     }
 
     function isValidPhone(val) {
       return val is string &&
         val.size() >= 10 &&
         val.size() <= 25 &&
-        val.matches('^[+(0-9][0-9\\s\\-()]{9,24}$') &&
-        val.matches('([^0-9]*[0-9]){10,15}[^0-9]*') &&
-        !val.matches('^[+\\s\\-()]*([0][\\s\\-()]*){6,}.*') &&
-        !val.matches('.*([0][\\s\\-()]*){10}$') &&
-        !val.matches('.*([1][\\s\\-()]*){10}$') &&
-        !val.matches('.*([2][\\s\\-()]*){10}$') &&
-        !val.matches('.*([3][\\s\\-()]*){10}$') &&
-        !val.matches('.*([4][\\s\\-()]*){10}$') &&
-        !val.matches('.*([5][\\s\\-()]*){10}$') &&
-        !val.matches('.*([6][\\s\\-()]*){10}$') &&
-        !val.matches('.*([7][\\s\\-()]*){10}$') &&
-        !val.matches('.*([8][\\s\\-()]*){10}$') &&
-        !val.matches('.*([9][\\s\\-()]*){10}$') &&
-        !val.matches('.*0[\\s\\-()]*1[\\s\\-()]*2[\\s\\-()]*3[\\s\\-()]*4[\\s\\-()]*5[\\s\\-()]*6[\\s\\-()]*7[\\s\\-()]*8[\\s\\-()]*9$') &&
-        !val.matches('.*1[\\s\\-()]*2[\\s\\-()]*3[\\s\\-()]*4[\\s\\-()]*5[\\s\\-()]*6[\\s\\-()]*7[\\s\\-()]*8[\\s\\-()]*9[\\s\\-()]*0$') &&
-        !val.matches('.*9[\\s\\-()]*8[\\s\\-()]*7[\\s\\-()]*6[\\s\\-()]*5[\\s\\-()]*4[\\s\\-()]*3[\\s\\-()]*2[\\s\\-()]*1[\\s\\-()]*0$') &&
-        !val.matches('.*0[\\s\\-()]*9[\\s\\-()]*8[\\s\\-()]*7[\\s\\-()]*6[\\s\\-()]*5[\\s\\-()]*4[\\s\\-()]*3[\\s\\-()]*2[\\s\\-()]*1$') &&
-        !val.matches('.*1[\\s\\-()]*2[\\s\\-()]*3[\\s\\-()]*4[\\s\\-()]*5[\\s\\-()]*1[\\s\\-()]*2[\\s\\-()]*3[\\s\\-()]*4[\\s\\-()]*5$') &&
-        !val.matches('.*1[\\s\\-()]*2[\\s\\-()]*1[\\s\\-()]*2[\\s\\-()]*1[\\s\\-()]*2[\\s\\-()]*1[\\s\\-()]*2[\\s\\-()]*1[\\s\\-()]*2$') &&
-        !val.matches('.*0[\\s\\-()]*1[\\s\\-()]*0[\\s\\-()]*1[\\s\\-()]*0[\\s\\-()]*1[\\s\\-()]*0[\\s\\-()]*1[\\s\\-()]*0[\\s\\-()]*1$');
+        val.matches('^[0-9+()\\s\\-]+$') &&
+        isValidPhoneDigits(val.split('[^0-9]').join(''));
     }
 
     function isValidOptionalUrl(data, key) {
@@ -339,18 +338,18 @@ service cloud.firestore {
       allow delete: if isValidId(uid) && isAdmin();
     }
 
-    // Public Tour Packages Catalog (no PII; mutations strictly by admin)
+    // Public Tour Packages Catalog (no PII; mutations strictly by verified package owner)
     match /packages/{packageId} {
       allow get: if isValidId(packageId);
       allow list: if true;
       allow create: if isValidId(packageId) &&
-        isAdmin() &&
+        isPackageOwner() &&
         isValidPackage(incoming(), packageId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isValidId(packageId) &&
         isValidPackage(incoming(), packageId) &&
-        isAdmin() &&
+        isPackageOwner() &&
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
@@ -359,7 +358,7 @@ service cloud.firestore {
           'priceINR', 'priceNote', 'highlights', 'accentCode',
           'featured', 'image', 'updatedAt'
         ]);
-      allow delete: if isValidId(packageId) && isAdmin();
+      allow delete: if isValidId(packageId) && isPackageOwner();
     }
 
     // Customer Inquiries (PII protected: owner or admin only)

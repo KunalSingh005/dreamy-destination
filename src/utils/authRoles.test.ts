@@ -4,6 +4,7 @@ import {
   buildPublicTrackingSnapshot,
   formatUserInitials,
   isAdminEmail,
+  isPackageOwnerEmail,
   isValidFirestoreId,
   resolveUserRole,
   sanitizeHighlights,
@@ -18,6 +19,15 @@ test('isAdminEmail grants admin only to verified allowlisted emails', () => {
   assert.equal(isAdminEmail('kunalhlc10@gmail.com', false), false);
   assert.equal(isAdminEmail('customer@gmail.com', true), false);
   assert.equal(isAdminEmail(null, true), false);
+});
+
+test('isPackageOwnerEmail allows only verified kunalhlc10@gmail.com', () => {
+  assert.equal(isPackageOwnerEmail('kunalhlc10@gmail.com', true), true);
+  assert.equal(isPackageOwnerEmail('KUNALHLC10@GMAIL.COM', true), true);
+  assert.equal(isPackageOwnerEmail('kunalhlc10@gmail.com', false), false);
+  assert.equal(isPackageOwnerEmail('destinationdreamyy@gmail.com', true), false);
+  assert.equal(isPackageOwnerEmail('customer@gmail.com', true), false);
+  assert.equal(isPackageOwnerEmail(null, true), false);
 });
 
 test('resolveUserRole supports admins collection flag only when email verified', () => {

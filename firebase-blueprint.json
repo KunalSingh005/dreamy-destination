@@ -62,7 +62,7 @@
     },
     "TourPackage": {
       "title": "Tour Package",
-      "description": "Publicly readable catalog of domestic and international tour packages managed strictly by admins.",
+      "description": "Publicly readable catalog of domestic and international tour packages managed strictly by the verified owner account.",
       "type": "object",
       "properties": {
         "id": {
@@ -473,7 +473,7 @@
     },
     "/packages/{packageId}": {
       "schema": { "$ref": "#/entities/TourPackage" },
-      "description": "Publicly readable tour packages catalog managed strictly by admins."
+      "description": "Publicly readable tour packages catalog managed strictly by the verified package owner (kunalhlc10@gmail.com)."
     },
     "/inquiries/{inquiryId}": {
       "schema": { "$ref": "#/entities/CustomerInquiry" },
