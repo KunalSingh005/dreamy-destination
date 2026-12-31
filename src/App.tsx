@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import {
   CustomerInquiry,
@@ -6,7 +6,6 @@ import {
   INITIAL_PACKAGES,
   InquiryStatus,
   PolicyKey,
-  RETIRED_PACKAGE_IDS,
   ServiceType,
   TourPackage,
   VisaApplicationStatus,
@@ -19,22 +18,16 @@ import { useAuth } from './context/AuthContext';
 import {
   createBookingWithPublicTracking,
   createInquiryDoc,
-  createPackageDoc,
   deleteInquiryDoc,
-  deletePackageDoc,
-  deletePackagesByIds,
   fetchPublicTrackingById,
   fetchUserBookings,
   fetchUserChecklists,
   fetchUserInquiries,
   saveUserChecklist,
-  seedStarterPackages,
   subscribeAllBookings,
   subscribeAllInquiries,
-  subscribePublicPackages,
   updateBookingStatusAtomic,
   updateInquiryStatusDoc,
-  updatePackageDoc,
 } from './utils/firestoreService';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
@@ -54,16 +47,11 @@ import { WhatsAppButton } from './components/WhatsAppButton';
 import { Footer } from './components/Footer';
 import { ContentProtection } from './components/ContentProtection';
 
-const RETIRED_PACKAGE_SET = new Set<string>(RETIRED_PACKAGE_IDS);
-
 export default function App() {
   const { user, authReady, isAdmin, logout } = useAuth();
 
-  const [packages, setPackages] = useState<TourPackage[]>(INITIAL_PACKAGES);
-  const [packagesEmptyInDb, setPackagesEmptyInDb] = useState(false);
-  const [seedingPackages, setSeedingPackages] = useState(false);
-  const [busyPkgId, setBusyPkgId] = useState<string | null>(null);
-  const hadRemotePackagesRef = useRef(false);
+  // Tour packages are intentionally locked to source code so Admin Panel edits cannot alter the live website.
+  const packages = INITIAL_PACKAGES;
 
   const [adminInquiries, setAdminInquiries] = useState<CustomerInquiry[]>([]);
   const [adminBookings, setAdminBookings] = useState<VisaBooking[]>([]);
@@ -104,41 +92,6 @@ export default function App() {
   const handleCopyBlocked = useCallback(() => {
     showToast('Content copying is disabled on this website.');
   }, [showToast]);
-
-  // Real-time subscription to public tour packages (Firestore is the single source of truth)
-  useEffect(() => {
-    const unsubscribe = subscribePublicPackages(
-      (remote) => {
-        if (remote.length > 0) {
-          hadRemotePackagesRef.current = true;
-          setPackages(remote);
-          setPackagesEmptyInDb(false);
-          setDetailPackage((prev) =>
-            prev ? (remote.find((p) => p.id === prev.id) ?? null) : null
-          );
-          setModalPackage((prev) =>
-            prev ? (remote.find((p) => p.id === prev.id) ?? null) : null
-          );
-        } else if (hadRemotePackagesRef.current) {
-          // Admin intentionally deleted the last package in this session — do not resurrect
-          setPackages([]);
-          setPackagesEmptyInDb(true);
-          setDetailPackage(null);
-          setModalPackage(null);
-        } else {
-          // Brand-new empty DB — display starter preview until admin saves or seeds
-          setPackages(INITIAL_PACKAGES);
-          setPackagesEmptyInDb(true);
-        }
-      },
-      () => {
-        if (!hadRemotePackagesRef.current) {
-          setPackages(INITIAL_PACKAGES);
-        }
-      }
-    );
-    return unsubscribe;
-  }, []);
 
   // Load role-scoped data when auth state settles; admins get live listeners across devices
   useEffect(() => {
@@ -415,124 +368,6 @@ export default function App() {
     [isAdmin, adminInquiries, userInquiries, showToast]
   );
 
-  const retiredPackageIds = useMemo(() => {
-    if (packagesEmptyInDb) return [];
-    return packages.filter((p) => RETIRED_PACKAGE_SET.has(p.id)).map((p) => p.id);
-  }, [packagesEmptyInDb, packages]);
-
-  const livePackages = useMemo(() => {
-    return packages.filter((p) => !RETIRED_PACKAGE_SET.has(p.id));
-  }, [packages]);
-
-  const handleSeedPackages = useCallback(async () => {
-    if (!isAdmin) return;
-    setSeedingPackages(true);
-    try {
-      const seeded = await seedStarterPackages(INITIAL_PACKAGES);
-      hadRemotePackagesRef.current = true;
-      setPackages(seeded);
-      setPackagesEmptyInDb(false);
-      showToast('Dubai & Thailand packages saved to live database.');
-    } catch {
-      showToast('Could not save packages to database. Check your admin access and try again.');
-    } finally {
-      setSeedingPackages(false);
-    }
-  }, [isAdmin, showToast]);
-
-  const handleCleanupRetiredPackages = useCallback(async () => {
-    if (!isAdmin || retiredPackageIds.length === 0) return;
-    setSeedingPackages(true);
-    try {
-      const removedCount = await deletePackagesByIds(retiredPackageIds);
-      const remainingLive = packages.filter((p) => !RETIRED_PACKAGE_SET.has(p.id));
-      if (remainingLive.length === 0) {
-        await seedStarterPackages(INITIAL_PACKAGES);
-      }
-      showToast(`Removed ${removedCount} old package(s) from the live database.`);
-    } catch {
-      showToast('Could not remove old packages from database. Please try again.');
-    } finally {
-      setSeedingPackages(false);
-    }
-  }, [isAdmin, retiredPackageIds, packages, showToast]);
-
-  const handleUpdatePackage = useCallback(
-    async (updated: TourPackage) => {
-      if (!isAdmin) return;
-      const previous = packages;
-      setBusyPkgId(updated.id);
-      setPackages((prev) => prev.map((pkg) => (pkg.id === updated.id ? updated : pkg)));
-      try {
-        if (packagesEmptyInDb && !hadRemotePackagesRef.current) {
-          const nextList = previous.map((pkg) => (pkg.id === updated.id ? updated : pkg));
-          await seedStarterPackages(nextList);
-          hadRemotePackagesRef.current = true;
-          setPackagesEmptyInDb(false);
-        } else {
-          await updatePackageDoc(updated);
-        }
-        showToast(`Updated “${updated.title}” live.`);
-      } catch {
-        setPackages(previous);
-        showToast(`Could not save changes to “${updated.title}”. Please try again.`);
-      } finally {
-        setBusyPkgId(null);
-      }
-    },
-    [isAdmin, packages, packagesEmptyInDb, showToast]
-  );
-
-  const handleAddPackage = useCallback(
-    async (created: TourPackage) => {
-      if (!isAdmin) return;
-      setBusyPkgId(created.id);
-      try {
-        if (packagesEmptyInDb && !hadRemotePackagesRef.current) {
-          await seedStarterPackages([created, ...packages]);
-          hadRemotePackagesRef.current = true;
-          setPackagesEmptyInDb(false);
-        } else {
-          await createPackageDoc(created);
-        }
-        showToast(`Published “${created.title}” live.`);
-      } catch {
-        showToast(`Could not publish “${created.title}”. Please try again.`);
-      } finally {
-        setBusyPkgId(null);
-      }
-    },
-    [isAdmin, packages, packagesEmptyInDb, showToast]
-  );
-
-  const handleDeletePackage = useCallback(
-    async (id: string) => {
-      if (!isAdmin) return;
-      const previous = packages;
-      const remaining = previous.filter((pkg) => pkg.id !== id);
-      setBusyPkgId(id);
-      setPackages(remaining);
-      try {
-        if (packagesEmptyInDb && !hadRemotePackagesRef.current) {
-          hadRemotePackagesRef.current = true;
-          if (remaining.length > 0) {
-            await seedStarterPackages(remaining);
-            setPackagesEmptyInDb(false);
-          }
-        } else {
-          await deletePackageDoc(id);
-        }
-        showToast('Package permanently deleted from live website.');
-      } catch {
-        setPackages(previous);
-        showToast('Could not delete package from database. Please try again.');
-      } finally {
-        setBusyPkgId(null);
-      }
-    },
-    [isAdmin, packages, packagesEmptyInDb, showToast]
-  );
-
   const handleUpdateBookingStatus = useCallback(
     async (trackingId: string, nextStatus: VisaApplicationStatus) => {
       if (!isAdmin) return;
@@ -627,7 +462,7 @@ export default function App() {
           <ServicesSection onStartInquiry={handleOpenInquiry} />
 
           <PackagesSection
-            packages={livePackages}
+            packages={packages}
             isAdmin={isAdmin}
             onEnquirePackage={handleEnquirePackage}
             onViewDetails={(pkg) => {
@@ -727,22 +562,13 @@ export default function App() {
           <AdminDrawer
             open={adminOpen}
             adminEmail={user?.email}
-            packagesEmptyInDb={packagesEmptyInDb}
-            retiredCount={retiredPackageIds.length}
-            seedingPackages={seedingPackages}
-            busyPkgId={busyPkgId}
             inquiries={adminInquiries}
-            packages={livePackages}
+            packages={packages}
             bookings={adminBookings}
             onClose={() => setAdminOpen(false)}
             onLogout={() => void handleLogout()}
-            onSeedPackages={() => void handleSeedPackages()}
-            onCleanupRetiredPackages={() => void handleCleanupRetiredPackages()}
             onUpdateInquiryStatus={(id, status) => void handleUpdateInquiryStatus(id, status)}
             onDeleteInquiry={(id) => void handleDeleteInquiry(id)}
-            onUpdatePackage={(pkg) => void handleUpdatePackage(pkg)}
-            onAddPackage={(pkg) => void handleAddPackage(pkg)}
-            onDeletePackage={(id) => void handleDeletePackage(id)}
             onUpdateBookingStatus={(id, status) => void handleUpdateBookingStatus(id, status)}
             onViewPackageQuote={(pkg) => {
               setAdminOpen(false);
