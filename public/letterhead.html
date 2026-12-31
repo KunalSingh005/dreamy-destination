@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dreamy Destination — Official Letterhead (A4)</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --navy: #0b192c;
+        --navy-mid: #142b47;
+        --navy-light: #1e3a5f;
+        --gold: #c89b3c;
+        --gold-deep: #a67b1f;
+        --gold-soft: #e5c158;
+        --gold-tint: #fbf6e9;
+        --ink: #0b192c;
+        --muted: #475569;
+        --line: #e2e7ef;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #edf1f6;
+        color: var(--ink);
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        -webkit-font-smoothing: antialiased;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      /* Toolbar (screen only) */
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 24px;
+        background: #0b192c;
+        color: #ffffff;
+        border-bottom: 2px solid var(--gold);
+        box-shadow: 0 6px 24px rgba(11, 25, 44, 0.16);
+      }
+
+      .toolbar-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .toolbar-title {
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .toolbar-sub {
+        font-size: 12px;
+        color: #e5c158;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .seg {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      .seg button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.8);
+        font: 500 12px/1 'Plus Jakarta Sans', sans-serif;
+        padding: 7px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 160ms ease, color 160ms ease;
+      }
+
+      .seg button.active {
+        background: #ffffff;
+        color: var(--navy);
+        font-weight: 600;
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: transparent;
+        color: #ffffff;
+        text-decoration: none;
+        font: 600 12px/1 'Plus Jakarta Sans', sans-serif;
+        padding: 9px 14px;
+        border-radius: 7px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 160ms ease;
+      }
+
+      .btn:hover {
+        border-color: var(--gold-soft);
+        color: var(--gold-soft);
+      }
+
+      .btn-gold {
+        background: var(--gold);
+        border-color: var(--gold);
+        color: var(--navy);
+      }
+
+      .btn-gold:hover {
+        background: var(--gold-soft);
+        border-color: var(--gold-soft);
+        color: var(--navy);
+      }
+
+      .stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 32px 16px 48px;
+      }
+
+      .hint {
+        margin: 0 0 14px;
+        font-size: 12px;
+        color: #475569;
+        text-align: center;
+      }
+
+      /* A4 Sheet (210mm x 297mm) */
+      .sheet {
+        position: relative;
+        width: 210mm;
+        height: 297mm;
+        background: #ffffff;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 24px 60px rgba(11, 25, 44, 0.16), 0 2px 6px rgba(11, 25, 44, 0.06);
+      }
+
+      /* Top architectural bar */
+      .top-band {
+        position: relative;
+        height: 9mm;
+        background: var(--navy);
+        flex-shrink: 0;
+        overflow: hidden;
+      }
+
+      .top-band::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1.6mm;
+        background: linear-gradient(90deg, var(--gold-deep) 0%, var(--gold) 45%, var(--gold-soft) 100%);
+      }
+
+      .top-band-accent {
+        position: absolute;
+        right: -12mm;
+        top: -12mm;
+        width: 68mm;
+        height: 28mm;
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(229, 193, 88, 0.2), rgba(200, 155, 60, 0.04));
+      }
+
+      /* Letterhead header */
+      .lh-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10mm;
+        padding: 11mm 16mm 7mm;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 2;
+      }
+
+      .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 4.2mm;
+      }
+
+      .brand-logo {
+        width: 19.5mm;
+        height: 19.5mm;
+        flex-shrink: 0;
+      }
+
+      .brand-text {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .brand-name {
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: 21pt;
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        color: var(--navy);
+      }
+
+      .brand-tag {
+        margin-top: 1.3mm;
+        font-size: 8.5pt;
+        font-weight: 600;
+        color: var(--gold-deep);
+        letter-spacing: 0.015em;
+      }
+
+      .brand-sub {
+        margin-top: 0.8mm;
+        font-size: 7.4pt;
+        color: var(--muted);
+        letter-spacing: 0.02em;
+      }
+
+      .header-contact {
+        text-align: right;
+        font-size: 8pt;
+        line-height: 1.58;
+        color: var(--muted);
+        max-width: 72mm;
+      }
+
+      .header-contact .advisor {
+        font-size: 8.6pt;
+        font-weight: 700;
+        color: var(--navy);
+        margin-bottom: 0.6mm;
+      }
+
+      .header-contact .phone {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-weight: 600;
+        color: var(--navy);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Dual luxury divider */
+      .header-rule {
+        margin: 0 16mm;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85mm;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 2;
+      }
+
+      .rule-gold {
+        height: 0.65mm;
+        background: linear-gradient(90deg, var(--navy) 0%, var(--navy) 28%, var(--gold) 60%, var(--gold-soft) 100%);
+      }
+
+      .rule-thin {
+        height: 0.25mm;
+        background: #d8dee8;
+      }
+
+      /* Subtle centered watermark matching PDF */
+      .watermark {
+        position: absolute;
+        left: 50%;
+        top: 52%;
+        transform: translate(-50%, -50%);
+        width: 112mm;
+        height: 112mm;
+        opacity: 0.055;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* Decorative corner curve echo */
+      .corner-curve {
+        position: absolute;
+        right: 0;
+        bottom: 24mm;
+        width: 44mm;
+        height: 60mm;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0.055;
+      }
+
+      /* Reference & Date bar */
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 7mm 16mm 0;
+        font-size: 8.8pt;
+        color: var(--navy);
+        position: relative;
+        z-index: 2;
+        flex-shrink: 0;
+      }
+
+      .meta-field {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 2mm;
+      }
+
+      .meta-label {
+        font-weight: 700;
+        color: var(--navy);
+      }
+
+      .meta-value {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 8.5pt;
+        color: #334155;
+        min-width: 34mm;
+        border-bottom: 0.3mm solid #cbd5e1;
+        padding: 0 1mm 0.5mm;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Writing body */
+      .letter-body {
+        position: relative;
+        z-index: 2;
+        flex: 1;
+        padding: 10mm 16mm 8mm;
+        font-size: 10pt;
+        line-height: 1.72;
+        color: #1e293b;
+        outline: none;
+      }
+
+      .letter-body[contenteditable='true']:focus {
+        box-shadow: inset 0 0 0 1.5px rgba(200, 155, 60, 0.4);
+      }
+
+      .letter-body .subject {
+        margin: 4mm 0 5mm;
+        font-weight: 700;
+        color: var(--navy);
+        font-size: 10.3pt;
+      }
+
+      .letter-body p {
+        margin: 0 0 4.2mm;
+      }
+
+      .letter-body .sign-off {
+        margin-top: 12mm;
+      }
+
+      .letter-body .sig-name {
+        margin-top: 10mm;
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: 12pt;
+        font-weight: 600;
+        color: var(--navy);
+      }
+
+      .letter-body .sig-role {
+        font-size: 8.6pt;
+        color: var(--gold-deep);
+        font-weight: 600;
+      }
+
+      .blank-mode .sample-only {
+        display: none;
+      }
+
+      /* Footer */
+      .lh-footer {
+        position: relative;
+        z-index: 2;
+        flex-shrink: 0;
+        margin-top: auto;
+      }
+
+      .services-strip {
+        margin: 0 16mm;
+        padding: 3.2mm 0;
+        border-top: 0.45mm solid var(--gold);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1.5mm 3mm;
+        font-size: 7.2pt;
+        font-weight: 600;
+        color: var(--navy);
+        letter-spacing: 0.025em;
+      }
+
+      .services-strip .sep {
+        color: var(--gold);
+      }
+
+      .footer-bar {
+        background: var(--navy);
+        color: #ffffff;
+        padding: 4.5mm 16mm;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6mm;
+        font-size: 7.4pt;
+        line-height: 1.45;
+      }
+
+      .footer-bar .addr {
+        color: rgba(255, 255, 255, 0.88);
+      }
+
+      .footer-bar .right {
+        text-align: right;
+        color: var(--gold-soft);
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 7.2pt;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .footer-bar .web {
+        color: rgba(255, 255, 255, 0.78);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 7.1pt;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      @media print {
+        html,
+        body {
+          background: #ffffff;
+          margin: 0;
+          padding: 0;
+        }
+        .toolbar,
+        .hint {
+          display: none !important;
+        }
+        .stage {
+          padding: 0;
+          display: block;
+        }
+        .sheet {
+          box-shadow: none;
+          width: 210mm;
+          height: 297mm;
+          page-break-after: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="toolbar-left">
+        <div>
+          <div class="toolbar-title">Dreamy Destination — Letterhead (A4)</div>
+          <div class="toolbar-sub">Official print-ready stationery · Navy, Gold &amp; White theme</div>
+        </div>
+      </div>
+      <div class="toolbar-actions">
+        <div class="seg" role="group" aria-label="Letterhead mode">
+          <button type="button" id="btn-blank" class="active">Blank Pad</button>
+          <button type="button" id="btn-sample">Sample Letter</button>
+        </div>
+        <a class="btn" href="/visiting-card.html">Visiting Card</a>
+        <a class="btn" href="/">Website</a>
+        <button type="button" class="btn btn-gold" id="btn-print">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <p class="hint">
+        Click any text line to edit directly before printing. Choose <strong>Blank Pad</strong> for physical office printing, or <strong>Sample Letter</strong> to draft an official quotation or letter.
+      </p>
+
+      <article class="sheet blank-mode" id="letterhead-sheet" aria-label="Dreamy Destination A4 Letterhead">
+        <div class="top-band">
+          <div class="top-band-accent"></div>
+        </div>
+
+        <div class="lh-header">
+          <div class="brand-lockup">
+            <svg
+              class="brand-logo"
+              viewBox="0 0 100 100"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-label="Dreamy Destination logo"
+            >
+              <defs>
+                <linearGradient id="lh-gold" x1="26" y1="14" x2="92" y2="96" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#E5C158" />
+                  <stop offset="52%" stop-color="#C89B3C" />
+                  <stop offset="100%" stop-color="#A67B1F" />
+                </linearGradient>
+                <linearGradient id="lh-stem" x1="27" y1="23" x2="71" y2="96" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#1B365D" />
+                  <stop offset="55%" stop-color="#0B192C" />
+                  <stop offset="100%" stop-color="#07101D" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M27.25 15.67L29.19 15.58L40.50 19.96L48.28 23.15L56.18 23.51L61.41 23.94L65.42 24.57L69.92 25.73L73.69 27.22L77.33 29.19L81.28 32.08L84.02 34.73L86.60 37.92L88.18 40.47L89.89 43.99L90.80 46.55L91.89 50.80L92.32 53.36L92.71 58.34L92.71 61.74L92.53 64.05L91.92 67.94L90.52 73.05L89.25 76.42L87.00 80.59L85.27 83.02L83.32 85.21L81.07 87.27L79.16 88.82L76.00 90.89L73.69 92.07L70.40 93.41L67.61 94.23L63.60 95.14L60.44 95.57L59.16 95.54L59.68 95.29L63.84 94.44L66.51 93.56L68.95 92.56L73.02 90.31L75.84 88.00L77.27 86.54L79.22 84.11L80.46 81.92L81.35 79.86L82.38 75.84L82.65 72.32L82.53 68.19L82.29 66.24L81.41 62.59L80.25 59.46L78.28 55.54L75.88 51.84L73.66 48.98L72.53 47.64L69.07 44.12L63.11 38.95L56.91 34.24L43.78 25.67L38.07 22.17L29.07 17.10Z"
+                fill="url(#lh-gold)"
+              />
+              <path
+                d="M59.59 93.38L56.79 94.72L52.05 95.78L27.86 95.99L27.19 95.66L27.04 23.69L27.13 23.33L27.37 23.15L35.15 23.09L36.61 23.51L42.08 27.31L47.92 31.84L51.44 34.94L55.91 39.38L55.57 39.56L53.14 39.25L47.31 39.19L46.82 39.28L46.55 39.86L46.58 78.76L46.76 79.73L47.06 79.86L51.56 79.83L56.91 79.40L60.31 78.70L63.72 77.39L66.58 75.60L68.40 73.90L70.16 71.35L71.38 68.34L71.62 68.43L71.68 71.71L71.26 75.84L70.16 80.22L68.89 83.38L67.24 86.27L64.75 89.46L62.11 91.77Z"
+                fill="url(#lh-stem)"
+              />
+              <path
+                d="M27.98 16.67L27.83 16.89L27.89 17.62L27.74 17.86L27.01 17.37L25.61 15.67L17.89 12.84L17.55 13.12L16.73 16.28L16.95 16.64L17.68 17.13L17.65 17.37L14.00 15.94L13.12 15.18L13.39 15.03L13.76 15.06L13.97 14.82L13.66 13.48L13.39 13.18L12.75 12.87L12.36 12.39L12.78 12.24L13.27 12.30L13.42 12.14L13.15 10.72L10.35 9.26L7.95 7.53L7.49 6.92L7.28 6.19L7.56 5.95L8.53 5.79L10.59 6.16L14.85 7.86L15.46 7.89L18.13 6.70L18.16 6.43L17.71 5.82L17.86 5.70L19.23 6.13L19.83 6.10L22.57 4.85L22.75 4.61L22.60 4.24L22.75 4.00L23.60 4.21L26.43 5.70L27.13 6.16L27.13 6.31L25.55 6.01L23.15 7.65L22.63 8.22L22.02 8.41L19.86 9.84L19.59 10.20L20.08 10.66L22.75 12.11L26.03 14.21L26.64 14.45L29.07 13.60L29.92 13.69L30.32 14.09L28.89 15.18Z"
+                fill="#0B192C"
+              />
+            </svg>
+            <div class="brand-text">
+              <div class="brand-name">Dreamy Destination</div>
+              <div class="brand-tag">Your Dream Journey Begins Here!</div>
+              <div class="brand-sub">Travel Agency &amp; Visa Consultancy</div>
+            </div>
+          </div>
+
+          <div class="header-contact">
+            <div class="advisor">Joginder Thakur</div>
+            <div>Mob / WhatsApp: <span class="phone">+91 93150 93163</span></div>
+            <div>destinationdreamyy@gmail.com</div>
+            <div>B-1010, Block B, Sawda Colony, Delhi – 110081</div>
+          </div>
+        </div>
+
+        <div class="header-rule">
+          <div class="rule-gold"></div>
+          <div class="rule-thin"></div>
+        </div>
+
+        <!-- Subtle centered watermark matching the original PDF logo -->
+        <svg class="watermark" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path
+            d="M27.25 15.67L29.19 15.58L40.50 19.96L48.28 23.15L56.18 23.51L61.41 23.94L65.42 24.57L69.92 25.73L73.69 27.22L77.33 29.19L81.28 32.08L84.02 34.73L86.60 37.92L88.18 40.47L89.89 43.99L90.80 46.55L91.89 50.80L92.32 53.36L92.71 58.34L92.71 61.74L92.53 64.05L91.92 67.94L90.52 73.05L89.25 76.42L87.00 80.59L85.27 83.02L83.32 85.21L81.07 87.27L79.16 88.82L76.00 90.89L73.69 92.07L70.40 93.41L67.61 94.23L63.60 95.14L60.44 95.57L59.16 95.54L59.68 95.29L63.84 94.44L66.51 93.56L68.95 92.56L73.02 90.31L75.84 88.00L77.27 86.54L79.22 84.11L80.46 81.92L81.35 79.86L82.38 75.84L82.65 72.32L82.53 68.19L82.29 66.24L81.41 62.59L80.25 59.46L78.28 55.54L75.88 51.84L73.66 48.98L72.53 47.64L69.07 44.12L63.11 38.95L56.91 34.24L43.78 25.67L38.07 22.17L29.07 17.10Z"
+            fill="#C89B3C"
+          />
+          <path
+            d="M59.59 93.38L56.79 94.72L52.05 95.78L27.86 95.99L27.19 95.66L27.04 23.69L27.13 23.33L27.37 23.15L35.15 23.09L36.61 23.51L42.08 27.31L47.92 31.84L51.44 34.94L55.91 39.38L55.57 39.56L53.14 39.25L47.31 39.19L46.82 39.28L46.55 39.86L46.58 78.76L46.76 79.73L47.06 79.86L51.56 79.83L56.91 79.40L60.31 78.70L63.72 77.39L66.58 75.60L68.40 73.90L70.16 71.35L71.38 68.34L71.62 68.43L71.68 71.71L71.26 75.84L70.16 80.22L68.89 83.38L67.24 86.27L64.75 89.46L62.11 91.77Z"
+            fill="#0B192C"
+          />
+          <path
+            d="M27.98 16.67L27.83 16.89L27.89 17.62L27.74 17.86L27.01 17.37L25.61 15.67L17.89 12.84L17.55 13.12L16.73 16.28L16.95 16.64L17.68 17.13L17.65 17.37L14.00 15.94L13.12 15.18L13.39 15.03L13.76 15.06L13.97 14.82L13.66 13.48L13.39 13.18L12.75 12.87L12.36 12.39L12.78 12.24L13.27 12.30L13.42 12.14L13.15 10.72L10.35 9.26L7.95 7.53L7.49 6.92L7.28 6.19L7.56 5.95L8.53 5.79L10.59 6.16L14.85 7.86L15.46 7.89L18.13 6.70L18.16 6.43L17.71 5.82L17.86 5.70L19.23 6.13L19.83 6.10L22.57 4.85L22.75 4.61L22.60 4.24L22.75 4.00L23.60 4.21L26.43 5.70L27.13 6.16L27.13 6.31L25.55 6.01L23.15 7.65L22.63 8.22L22.02 8.41L19.86 9.84L19.59 10.20L20.08 10.66L22.75 12.11L26.03 14.21L26.64 14.45L29.07 13.60L29.92 13.69L30.32 14.09L28.89 15.18Z"
+            fill="#0B192C"
+          />
+        </svg>
+
+        <svg class="corner-curve" viewBox="0 0 120 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M120 0C92 48 64 100 0 180H120V0Z" fill="#C89B3C" />
+        </svg>
+
+        <div class="meta-row">
+          <div class="meta-field">
+            <span class="meta-label">Ref No.:</span>
+            <span class="meta-value" contenteditable="true" spellcheck="false">&nbsp;</span>
+          </div>
+          <div class="meta-field">
+            <span class="meta-label">Date:</span>
+            <span class="meta-value" contenteditable="true" spellcheck="false">&nbsp;</span>
+          </div>
+        </div>
+
+        <section class="letter-body" contenteditable="true" spellcheck="true">
+          <div class="sample-only">
+            <p>
+              To,<br />
+              <strong>[Client Name / Organization]</strong><br />
+              [City, State – PIN]
+            </p>
+            <p class="subject">Subject: Official Travel Quotation / Confirmation — Dreamy Destination</p>
+            <p>Dear Sir / Madam,</p>
+            <p>
+              Warm greetings from <strong>Dreamy Destination</strong>. Thank you for choosing our Delhi desk for your upcoming travel plans. Please find below our customized itinerary, inclusions, and visa documentation guidance prepared exclusively for your journey.
+            </p>
+            <p>
+              Our team handles domestic &amp; international tour packages, 14-country visa consultancy, flight ticketing, Rail Europe passes, private airport transfers, and travel insurance — all coordinated seamlessly under one roof.
+            </p>
+            <p>
+              Please feel free to call or WhatsApp us on <strong>+91 93150 93163</strong> for any refinements or immediate booking confirmation. We look forward to crafting a memorable trip for you.
+            </p>
+            <div class="sign-off">
+              Warm regards,
+              <div class="sig-name">Joginder Thakur</div>
+              <div class="sig-role">Founder &amp; Lead Travel Advisor · Dreamy Destination</div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="lh-footer">
+          <div class="services-strip">
+            <span>Domestic &amp; International Packages</span>
+            <span class="sep">·</span>
+            <span>Visa Consultancy</span>
+            <span class="sep">·</span>
+            <span>Flight Tickets</span>
+            <span class="sep">·</span>
+            <span>Rail Europe</span>
+            <span class="sep">·</span>
+            <span>Hotels &amp; Transfers</span>
+            <span class="sep">·</span>
+            <span>Travel Insurance</span>
+          </div>
+          <div class="footer-bar">
+            <div class="addr">
+              <strong>Dreamy Destination</strong> — B-1010, Block B, Sawda Colony, Delhi – 110081, India
+            </div>
+            <div class="right">
+              <div>+91 93150 93163 · destinationdreamyy@gmail.com</div>
+              <div class="web">dreamy-destination-eight.vercel.app</div>
+            </div>
+          </div>
+        </footer>
+      </article>
+    </main>
+
+    <script>
+      const sheet = document.getElementById('letterhead-sheet');
+      const btnBlank = document.getElementById('btn-blank');
+      const btnSample = document.getElementById('btn-sample');
+      const btnPrint = document.getElementById('btn-print');
+
+      btnBlank.addEventListener('click', () => {
+        sheet.classList.add('blank-mode');
+        btnBlank.classList.add('active');
+        btnSample.classList.remove('active');
+      });
+
+      btnSample.addEventListener('click', () => {
+        sheet.classList.remove('blank-mode');
+        btnSample.classList.add('active');
+        btnBlank.classList.remove('active');
+      });
+
+      btnPrint.addEventListener('click', () => window.print());
+    </script>
+  </body>
+</html>

@@ -5,6 +5,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -86,39 +87,64 @@ export async function checkAdminDocument(uid: string): Promise<boolean> {
   }
 }
 
+function mapPackageDoc(id: string, data: Record<string, unknown>): TourPackage {
+  return {
+    id: String(data.id ?? id),
+    title: String(data.title ?? ''),
+    destination: String(data.destination ?? ''),
+    category: data.category as TourPackage['category'],
+    duration: String(data.duration ?? ''),
+    priceINR: Number(data.priceINR ?? 0),
+    priceNote: String(data.priceNote ?? ''),
+    highlights: Array.isArray(data.highlights) ? data.highlights.map(String) : [],
+    accentCode: String(data.accentCode ?? 'TRP'),
+    featured: Boolean(data.featured),
+    image: typeof data.image === 'string' && data.image.length > 0 ? data.image : undefined,
+  };
+}
+
 export async function fetchPublicPackages(): Promise<TourPackage[]> {
   const path = 'packages';
   try {
     const q = query(collection(db, path), limit(50));
     const snap = await getDocs(q);
     if (snap.empty) return [];
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: String(data.id ?? d.id),
-        title: String(data.title ?? ''),
-        destination: String(data.destination ?? ''),
-        category: data.category as TourPackage['category'],
-        duration: String(data.duration ?? ''),
-        priceINR: Number(data.priceINR ?? 0),
-        priceNote: String(data.priceNote ?? ''),
-        highlights: Array.isArray(data.highlights) ? data.highlights.map(String) : [],
-        accentCode: String(data.accentCode ?? 'TRP'),
-        featured: Boolean(data.featured),
-        image: typeof data.image === 'string' && data.image.length > 0 ? data.image : undefined,
-      };
-    });
+    return snap.docs.map((d) => mapPackageDoc(d.id, d.data() as Record<string, unknown>));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
 
-export async function seedStarterPackages(): Promise<TourPackage[]> {
+export function subscribePublicPackages(
+  onNext: (packages: TourPackage[]) => void,
+  onError?: (error: unknown) => void
+): () => void {
+  const path = 'packages';
+  const q = query(collection(db, path), limit(50));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs
+        .map((d) => mapPackageDoc(d.id, d.data() as Record<string, unknown>))
+        .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+      onNext(items);
+    },
+    (error) => {
+      console.error('Firestore packages subscription error:', error);
+      if (onError) onError(error);
+    }
+  );
+}
+
+export async function seedStarterPackages(
+  items: TourPackage[] = INITIAL_PACKAGES
+): Promise<TourPackage[]> {
   const path = 'packages';
   try {
     const batch = writeBatch(db);
-    const items = INITIAL_PACKAGES.slice(0, 15);
-    for (const pkg of items) {
+    const list = items.slice(0, 15);
+    const saved: TourPackage[] = [];
+    for (const pkg of list) {
       const clean = sanitizePackagePayload(pkg);
       const ref = doc(db, path, clean.id);
       batch.set(ref, {
@@ -126,38 +152,28 @@ export async function seedStarterPackages(): Promise<TourPackage[]> {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      saved.push(clean);
     }
     await batch.commit();
-    return items;
+    return saved;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
-export async function syncMissingStarterPackages(
-  existingIds: string[]
-): Promise<TourPackage[]> {
-  const existingSet = new Set(existingIds);
-  const missing = INITIAL_PACKAGES.filter((pkg) => !existingSet.has(pkg.id));
-  if (missing.length === 0) return [];
+export async function deletePackagesByIds(ids: string[]): Promise<number> {
+  const uniqueIds = Array.from(new Set(ids.filter((id) => isValidFirestoreId(id))));
+  if (uniqueIds.length === 0) return 0;
   const path = 'packages';
   try {
     const batch = writeBatch(db);
-    const created: TourPackage[] = [];
-    for (const pkg of missing) {
-      const clean = sanitizePackagePayload(pkg);
-      const ref = doc(db, path, clean.id);
-      batch.set(ref, {
-        ...clean,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      created.push(clean);
+    for (const id of uniqueIds) {
+      batch.delete(doc(db, path, id));
     }
     await batch.commit();
-    return created;
+    return uniqueIds.length;
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
@@ -238,6 +254,27 @@ export async function fetchAllInquiries(): Promise<CustomerInquiry[]> {
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
+}
+
+export function subscribeAllInquiries(
+  onNext: (inquiries: CustomerInquiry[]) => void,
+  onError?: (error: unknown) => void
+): () => void {
+  const path = 'inquiries';
+  const q = query(collection(db, path), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs
+        .map((d) => mapInquiryDoc(d.id, d.data() as Record<string, unknown>))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      onNext(items);
+    },
+    (error) => {
+      console.error('Firestore inquiries subscription error:', error);
+      if (onError) onError(error);
+    }
+  );
 }
 
 export async function fetchUserInquiries(uid: string): Promise<CustomerInquiry[]> {
@@ -343,6 +380,27 @@ export async function fetchAllBookings(): Promise<VisaBooking[]> {
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
+}
+
+export function subscribeAllBookings(
+  onNext: (bookings: VisaBooking[]) => void,
+  onError?: (error: unknown) => void
+): () => void {
+  const path = 'bookings';
+  const q = query(collection(db, path), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs
+        .map((d) => mapBookingDoc(d.id, d.data() as Record<string, unknown>))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      onNext(items);
+    },
+    (error) => {
+      console.error('Firestore bookings subscription error:', error);
+      if (onError) onError(error);
+    }
+  );
 }
 
 export async function fetchUserBookings(uid: string): Promise<VisaBooking[]> {

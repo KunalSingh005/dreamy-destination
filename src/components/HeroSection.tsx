@@ -62,7 +62,7 @@ function getHeroRouteLabels(service: ServiceType): { from: string; to: string; f
         from: 'Leaving From',
         to: 'Going To',
         fromPh: 'DEL, Mumbai, Punjab...',
-        toPh: 'Goa, Kashmir, Dubai...',
+        toPh: 'Dubai, Bangkok, Pattaya...',
       };
   }
 }
@@ -162,9 +162,9 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
                 transition={{ duration: 0.38, delay: 0.08, ease: SMOOTH_EASE }}
                 className="mt-5 max-w-[54ch] text-base leading-relaxed text-[#475569]"
               >
-                From Delhi across India & worldwide—Kashmir, Goa, Kerala, Rajasthan, Europe,
-                Dubai, Maldives, Bali, and Japan—we plan domestic & international holidays, visas,
-                flights, transfers, and travel insurance.
+                From Delhi to Dubai, Thailand, Europe, Maldives, Bali, and Japan—we plan curated
+                holidays, 14-country visas, flights, Rail Europe passes, transfers, and travel
+                insurance.
               </motion.p>
             </div>
 
@@ -270,7 +270,7 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
                           setSelectedLocation(loc);
                           setDestInput(loc.label);
                         }}
-                        placeholder="DEL, PUN, Goa, Dubai..."
+                        placeholder="Dubai, Thailand, Schengen, UK..."
                         ariaLabel="Search domestic or international destination"
                         visaOnly={selectedService === 'Visa Consultancy'}
                       />
@@ -421,8 +421,8 @@ export function HeroSection({ onStartInquiry }: HeroSectionProps) {
                     Delhi · Domestic & Global Travel Desk
                   </p>
                   <p className="mt-0.5 font-display text-[15px] font-medium leading-snug tracking-tight text-white sm:text-base">
-                    Kashmir · Goa · Kerala · Rajasthan
-                    <span className="block text-white/90">Dubai · Europe · Maldives · Japan</span>
+                    Dubai Bur Dubai · Pattaya & Bangkok
+                    <span className="block text-white/90">14-Country Visas · Flights · Rail Europe</span>
                   </p>
                 </div>
                 <p className="font-mono text-[11px] tabular-nums text-white/85 whitespace-nowrap shrink-0">

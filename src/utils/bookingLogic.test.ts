@@ -75,12 +75,21 @@ test('filterCountries and filterPackages filter accurately', () => {
   assert.equal(searchJapan.length, 1);
   assert.equal(searchJapan[0].id, 'japan');
 
-  const honeymoons = filterPackages(INITIAL_PACKAGES, 'Honeymoon');
-  assert.ok(honeymoons.length >= 2);
+  const international = filterPackages(INITIAL_PACKAGES, 'International');
+  assert.equal(international.length, 2);
+  assert.ok(international.every((p) => p.category === 'International'));
+
+  const mixed = [
+    ...INITIAL_PACKAGES,
+    { ...INITIAL_PACKAGES[0], id: 'tmp-honeymoon', category: 'Honeymoon' as const },
+    { ...INITIAL_PACKAGES[0], id: 'tmp-domestic', category: 'Domestic' as const },
+  ];
+  const honeymoons = filterPackages(mixed, 'Honeymoon');
+  assert.equal(honeymoons.length, 1);
   assert.ok(honeymoons.every((p) => p.category === 'Honeymoon'));
 
-  const domestic = filterPackages(INITIAL_PACKAGES, 'Domestic');
-  assert.equal(domestic.length, 4);
+  const domestic = filterPackages(mixed, 'Domestic');
+  assert.equal(domestic.length, 1);
   assert.ok(domestic.every((p) => p.category === 'Domestic'));
 });
 

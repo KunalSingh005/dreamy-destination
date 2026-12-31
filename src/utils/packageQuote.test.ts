@@ -5,6 +5,7 @@ import { PACKAGE_DETAILS } from '../data/packageDetails';
 import {
   buildPackagePdfFilename,
   buildPackageWhatsAppMessage,
+  getPackageCardPriceLabel,
   getPackagePricingDisplay,
   normalizePackageDisplay,
   sanitizePdfText,
@@ -27,7 +28,7 @@ describe('BRAND official contact number', () => {
   });
 });
 
-describe('normalizePackageDisplay', () => {
+describe('normalizePackageDisplay & getPackageCardPriceLabel', () => {
   it('upgrades unmodified legacy Dubai Firestore doc to 5N/6D Bur Dubai title', () => {
     const res = normalizePackageDisplay(legacyDubaiPkg, dubaiDetail);
     assert.equal(res.title, 'Dubai Bur Dubai 5N/6D Tour Package');
@@ -36,13 +37,35 @@ describe('normalizePackageDisplay', () => {
     assert.ok(res.highlights[0].includes('CITYMAX Bur Dubai'));
   });
 
-  it('preserves custom admin-edited package titles', () => {
+  it('preserves custom admin-edited package titles and durations', () => {
     const edited: TourPackage = {
       ...legacyDubaiPkg,
       title: 'Dubai Luxury New Year Group Special',
+      duration: '7 Days / 6 Nights',
     };
     const res = normalizePackageDisplay(edited, dubaiDetail);
     assert.equal(res.title, 'Dubai Luxury New Year Group Special');
+    assert.equal(res.durationLabel, '7 Days / 6 Nights');
+  });
+
+  it('shows AED 1,950 for default Dubai price and live INR price after admin edit', () => {
+    const defaultDubai = INITIAL_PACKAGES.find((p) => p.id === 'pkg-dubai-luxury')!;
+    const defaultCard = getPackageCardPriceLabel(defaultDubai, dubaiDetail);
+    assert.equal(defaultCard.priceLabel, 'AED 1,950');
+    assert.ok(defaultCard.priceNote.includes('excl. GST'));
+
+    const editedDubai: TourPackage = {
+      ...defaultDubai,
+      priceINR: 49500,
+      priceNote: 'per person · special offer',
+    };
+    const editedCard = getPackageCardPriceLabel(editedDubai, dubaiDetail);
+    assert.equal(editedCard.priceLabel, '₹49,500');
+    assert.equal(editedCard.priceNote, 'per person · special offer');
+
+    const editedPricing = getPackagePricingDisplay(editedDubai, dubaiDetail);
+    assert.equal(editedPricing.currency, 'INR');
+    assert.equal(editedPricing.perPersonLabel, '₹49,500');
   });
 
   it('upgrades unmodified legacy Thailand Firestore doc (₹29,754) to flight-inclusive ₹78,754', () => {
@@ -59,13 +82,22 @@ describe('normalizePackageDisplay', () => {
   });
 });
 
-describe('all 10 tour packages (incl. 4 Domestic & Thailand 6N/7D) have complete premium quotations', () => {
-  it('provides full detail records, WhatsApp messages, pricing & safe PDF filenames for every starter package', () => {
-    assert.equal(INITIAL_PACKAGES.length, 10);
+describe('active live tour packages (Dubai & Thailand only) retain complete premium quotations', () => {
+  it('provides full intact detail records, WhatsApp messages, pricing & safe PDF filenames for both live packages', () => {
+    assert.equal(INITIAL_PACKAGES.length, 2);
+    assert.deepEqual(
+      INITIAL_PACKAGES.map((p) => p.id),
+      ['pkg-dubai-luxury', 'pkg-thailand-pattaya-bangkok']
+    );
+    assert.deepEqual(Object.keys(PACKAGE_DETAILS), [
+      'pkg-dubai-luxury',
+      'pkg-thailand-pattaya-bangkok',
+    ]);
+
     for (const pkg of INITIAL_PACKAGES) {
       const detail = PACKAGE_DETAILS[pkg.id];
       assert.ok(detail, `missing PACKAGE_DETAILS for ${pkg.id}`);
-      assert.ok(detail.days.length >= 5, `expected >= 5 days for ${pkg.id}`);
+      assert.ok(detail.days.length >= 6, `expected >= 6 days for ${pkg.id}`);
       assert.ok(detail.inclusions.length >= 5, `expected >= 5 inclusions for ${pkg.id}`);
       assert.ok(detail.exclusions.length >= 4, `expected >= 4 exclusions for ${pkg.id}`);
       assert.equal(detail.terms.length, 8, `expected 8 terms for ${pkg.id}`);
@@ -76,6 +108,8 @@ describe('all 10 tour packages (incl. 4 Domestic & Thailand 6N/7D) have complete
         assert.equal(pricing.currency, 'AED');
         assert.equal(pricing.perPersonLabel, 'AED 1,950');
         assert.equal(pricing.totalLabel, 'AED 7,800');
+        assert.equal(detail.days.length, 6);
+        assert.equal(detail.hotelName, 'CITYMAX Hotel Bur Dubai');
       } else if (pkg.id === 'pkg-thailand-pattaya-bangkok') {
         assert.equal(pricing.currency, 'INR');
         assert.equal(pricing.perPersonLabel, '₹78,754');
@@ -83,10 +117,6 @@ describe('all 10 tour packages (incl. 4 Domestic & Thailand 6N/7D) have complete
         assert.equal(detail.days.length, 7);
         assert.equal(detail.refCode, 'DD-QT-2026-PBHGF');
         assert.equal(detail.flights?.length, 2);
-      } else {
-        assert.equal(pricing.currency, 'INR');
-        assert.ok(pricing.perPersonLabel.startsWith('₹'));
-        assert.ok(pricing.totalLabel.startsWith('₹'));
       }
 
       const msg = buildPackageWhatsAppMessage(pkg, detail);

@@ -25,7 +25,7 @@ import {
 import { PACKAGE_DETAILS } from '../data/packageDetails';
 import { formatINR, inquiriesToCsv } from '../utils/bookingLogic';
 import {
-  getPackagePricingDisplay,
+  getPackageCardPriceLabel,
   normalizePackageDisplay,
 } from '../utils/packageQuote';
 import {
@@ -40,15 +40,16 @@ interface AdminDrawerProps {
   open: boolean;
   adminEmail?: string | null;
   packagesEmptyInDb?: boolean;
-  missingStarterCount?: number;
+  retiredCount?: number;
   seedingPackages?: boolean;
+  busyPkgId?: string | null;
   inquiries: CustomerInquiry[];
   packages: TourPackage[];
   bookings: VisaBooking[];
   onClose: () => void;
   onLogout: () => void;
   onSeedPackages?: () => void;
-  onSyncMissingPackages?: () => void;
+  onCleanupRetiredPackages?: () => void;
   onUpdateInquiryStatus: (id: string, status: InquiryStatus) => void;
   onDeleteInquiry: (id: string) => void;
   onUpdatePackage: (updated: TourPackage) => void;
@@ -77,15 +78,16 @@ export function AdminDrawer({
   open,
   adminEmail,
   packagesEmptyInDb = false,
-  missingStarterCount = 0,
+  retiredCount = 0,
   seedingPackages = false,
+  busyPkgId = null,
   inquiries,
   packages,
   bookings,
   onClose,
   onLogout,
   onSeedPackages,
-  onSyncMissingPackages,
+  onCleanupRetiredPackages,
   onUpdateInquiryStatus,
   onDeleteInquiry,
   onUpdatePackage,
@@ -97,6 +99,7 @@ export function AdminDrawer({
   const [tab, setTab] = useState<'inquiries' | 'packages' | 'visas'>('inquiries');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | InquiryStatus>('All');
+  const [confirmCleanupRetired, setConfirmCleanupRetired] = useState(false);
 
   // Edit package state
   const [editingPkgId, setEditingPkgId] = useState<string | null>(null);
@@ -655,7 +658,12 @@ export function AdminDrawer({
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-xs text-[#64748B]">
-                      All edits save to cloud database and update the live website.
+                      Changes sync live to the website across all devices and refreshes.
+                      {retiredCount > 0 && (
+                        <span className="ml-1 font-medium text-[#B91C1C]">
+                          ({retiredCount} old packages still in database, already hidden from visitors.)
+                        </span>
+                      )}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       {packagesEmptyInDb && onSeedPackages ? (
@@ -666,18 +674,43 @@ export function AdminDrawer({
                           className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 text-xs font-semibold text-[#0B192C] whitespace-nowrap shrink-0 hover:bg-[#F5E9C8] disabled:opacity-60"
                         >
                           <Database className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
-                          {seedingPackages ? 'Saving…' : 'Sync Starter Packages'}
+                          {seedingPackages ? 'Saving…' : 'Sync Dubai & Thailand'}
                         </button>
-                      ) : missingStarterCount > 0 && onSyncMissingPackages ? (
-                        <button
-                          type="button"
-                          disabled={seedingPackages}
-                          onClick={onSyncMissingPackages}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 text-xs font-semibold text-[#0B192C] whitespace-nowrap shrink-0 hover:bg-[#F5E9C8] disabled:opacity-60"
-                        >
-                          <Database className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
-                          {seedingPackages ? 'Syncing…' : `Sync ${missingStarterCount} New Packages`}
-                        </button>
+                      ) : retiredCount > 0 && onCleanupRetiredPackages ? (
+                        confirmCleanupRetired ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={seedingPackages}
+                              onClick={() => {
+                                setConfirmCleanupRetired(false);
+                                onCleanupRetiredPackages();
+                              }}
+                              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#B91C1C] px-3 text-xs font-semibold text-white whitespace-nowrap shrink-0 hover:bg-[#991B1B] disabled:opacity-60"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              {seedingPackages ? 'Removing…' : `Confirm Remove (${retiredCount})`}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={seedingPackages}
+                              onClick={() => setConfirmCleanupRetired(false)}
+                              className="inline-flex h-9 items-center rounded-md border border-[#CBD5E1] bg-white px-2.5 text-xs font-medium text-[#475569] hover:text-[#0B192C]"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={seedingPackages}
+                            onClick={() => setConfirmCleanupRetired(true)}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 text-xs font-semibold text-[#B91C1C] whitespace-nowrap shrink-0 hover:bg-[#FEE2E2] disabled:opacity-60"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Remove {retiredCount} Old Packages
+                          </button>
+                        )
                       ) : null}
                       <button
                         type="button"
@@ -713,7 +746,7 @@ export function AdminDrawer({
                             type="text"
                             value={newTitle}
                             onChange={(e) => setNewTitle(e.target.value)}
-                            placeholder="e.g. Goa Beach Escape"
+                            placeholder="e.g. Dubai Bur Dubai 5N/6D"
                             className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 text-sm text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
                           />
                         </div>
@@ -728,7 +761,7 @@ export function AdminDrawer({
                             id="new-pkg-dest"
                             value={newDestination}
                             onChange={setNewDestination}
-                            placeholder="DEL, PUN, Goa, Kerala, Dubai..."
+                            placeholder="Dubai, Thailand, Singapore, Bali..."
                             ariaLabel="Package destination"
                             variant="compact"
                           />
@@ -871,182 +904,186 @@ export function AdminDrawer({
                                 >
                                   Destination
                                 </label>
-                                <LocationAutocomplete
-                                  id={`pkg-dest-${pkg.id}`}
-                                  value={draftDestination}
-                                  onChange={setDraftDestination}
-                                  placeholder="DEL, PUN, Goa, Kerala, Dubai..."
-                                  ariaLabel="Edit package destination"
-                                  variant="compact"
-                                />
-                              </div>
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-3">
-                              <div>
-                                <label
-                                  htmlFor={`pkg-cat-${pkg.id}`}
-                                  className="mb-1 block text-[11px] font-medium text-[#475569]"
-                                >
-                                  Category
-                                </label>
-                                <select
-                                  id={`pkg-cat-${pkg.id}`}
-                                  value={draftCategory}
-                                  onChange={(e) =>
-                                    setDraftCategory(
-                                      e.target.value as Exclude<PackageCategory, 'All'>
-                                    )
-                                  }
-                                  className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
-                                >
-                                  {PKG_CATEGORIES.map((c) => (
-                                    <option key={c} value={c}>
-                                      {c}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                              <div>
-                                <label
-                                  htmlFor={`pkg-dur-${pkg.id}`}
-                                  className="mb-1 block text-[11px] font-medium text-[#475569]"
-                                >
-                                  Duration
-                                </label>
-                                <input
-                                  id={`pkg-dur-${pkg.id}`}
-                                  type="text"
-                                  value={draftDuration}
-                                  onChange={(e) => setDraftDuration(e.target.value)}
-                                  className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
-                                />
-                              </div>
-                              <div>
-                                <label
-                                  htmlFor={`pkg-price-${pkg.id}`}
-                                  className="mb-1 block text-[11px] font-medium text-[#475569]"
-                                >
-                                  Price (INR)
-                                </label>
-                                <input
-                                  id={`pkg-price-${pkg.id}`}
-                                  type="number"
-                                  min={1}
-                                  value={draftPrice}
-                                  onChange={(e) => setDraftPrice(e.target.value)}
-                                  className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 font-sans text-xs tabular-nums text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
-                                />
-                              </div>
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <div>
-                                <label
-                                  htmlFor={`pkg-note-${pkg.id}`}
-                                  className="mb-1 block text-[11px] font-medium text-[#475569]"
-                                >
-                                  Price note
-                                </label>
-                                <input
-                                  id={`pkg-note-${pkg.id}`}
-                                  type="text"
-                                  value={draftNote}
-                                  onChange={(e) => setDraftNote(e.target.value)}
-                                  className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
-                                />
-                              </div>
-                              <div>
-                                <label
-                                  htmlFor={`pkg-hl-${pkg.id}`}
-                                  className="mb-1 block text-[11px] font-medium text-[#475569]"
-                                >
-                                  Highlights (comma-separated)
-                                </label>
-                                <input
-                                  id={`pkg-hl-${pkg.id}`}
-                                  type="text"
-                                  value={draftHighlights}
-                                  onChange={(e) => setDraftHighlights(e.target.value)}
-                                  className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
-                                />
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 pt-1">
-                              <button
-                                type="button"
-                                onClick={() => saveEditPackage(pkg)}
-                                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#0B192C] px-4 text-xs font-medium text-white hover:bg-[#142B47]"
-                              >
-                                <Check className="h-3.5 w-3.5 text-[#E5C158]" aria-hidden="true" />
-                                Save Changes
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingPkgId(null)}
-                                className="inline-flex h-9 items-center rounded-md border border-[#CBD5E1] bg-white px-3.5 text-xs font-medium text-[#475569] hover:text-[#0B192C]"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          (() => {
-                            const detail = PACKAGE_DETAILS[pkg.id];
-                            const normalized = normalizePackageDisplay(pkg, detail);
-                            const displayPrice = detail
-                              ? getPackagePricingDisplay(pkg, detail).perPersonLabel
-                              : formatINR(pkg.priceINR);
-                            return (
-                              <div className="flex flex-wrap items-center justify-between gap-3">
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-[11px] font-medium text-[#A67B1F]">
-                                    {pkg.category} · {normalized.durationLabel}
-                                  </p>
-                                  <h3 className="mt-0.5 truncate text-sm font-semibold text-[#0B192C]">
-                                    {normalized.title}
-                                  </h3>
-                                  <p className="mt-0.5 font-sans text-sm font-semibold tabular-nums text-[#0B192C]">
-                                    {displayPrice}
-                                    {justSaved && (
-                                      <span className="ml-2 font-sans text-xs font-medium text-[#A67B1F]">
-                                        Saved
-                                      </span>
-                                    )}
-                                  </p>
+                                  <LocationAutocomplete
+                                    id={`pkg-dest-${pkg.id}`}
+                                    value={draftDestination}
+                                    onChange={setDraftDestination}
+                                    placeholder="Dubai, Thailand, Singapore, Bali..."
+                                    ariaLabel="Edit package destination"
+                                    variant="compact"
+                                  />
                                 </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {detail && onViewPackageQuote && (
+                              </div>
+                              <div className="grid gap-3 sm:grid-cols-3">
+                                <div>
+                                  <label
+                                    htmlFor={`pkg-cat-${pkg.id}`}
+                                    className="mb-1 block text-[11px] font-medium text-[#475569]"
+                                  >
+                                    Category
+                                  </label>
+                                  <select
+                                    id={`pkg-cat-${pkg.id}`}
+                                    value={draftCategory}
+                                    onChange={(e) =>
+                                      setDraftCategory(
+                                        e.target.value as Exclude<PackageCategory, 'All'>
+                                      )
+                                    }
+                                    className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-2.5 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                  >
+                                    {PKG_CATEGORIES.map((c) => (
+                                      <option key={c} value={c}>
+                                        {c}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label
+                                    htmlFor={`pkg-dur-${pkg.id}`}
+                                    className="mb-1 block text-[11px] font-medium text-[#475569]"
+                                  >
+                                    Duration
+                                  </label>
+                                  <input
+                                    id={`pkg-dur-${pkg.id}`}
+                                    type="text"
+                                    value={draftDuration}
+                                    onChange={(e) => setDraftDuration(e.target.value)}
+                                    className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                  />
+                                </div>
+                                <div>
+                                  <label
+                                    htmlFor={`pkg-price-${pkg.id}`}
+                                    className="mb-1 block text-[11px] font-medium text-[#475569]"
+                                  >
+                                    Price (INR)
+                                  </label>
+                                  <input
+                                    id={`pkg-price-${pkg.id}`}
+                                    type="number"
+                                    min={1}
+                                    value={draftPrice}
+                                    onChange={(e) => setDraftPrice(e.target.value)}
+                                    className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 font-sans text-xs tabular-nums text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                  />
+                                </div>
+                              </div>
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                <div>
+                                  <label
+                                    htmlFor={`pkg-note-${pkg.id}`}
+                                    className="mb-1 block text-[11px] font-medium text-[#475569]"
+                                  >
+                                    Price note
+                                  </label>
+                                  <input
+                                    id={`pkg-note-${pkg.id}`}
+                                    type="text"
+                                    value={draftNote}
+                                    onChange={(e) => setDraftNote(e.target.value)}
+                                    className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                  />
+                                </div>
+                                <div>
+                                  <label
+                                    htmlFor={`pkg-hl-${pkg.id}`}
+                                    className="mb-1 block text-[11px] font-medium text-[#475569]"
+                                  >
+                                    Highlights (comma-separated)
+                                  </label>
+                                  <input
+                                    id={`pkg-hl-${pkg.id}`}
+                                    type="text"
+                                    value={draftHighlights}
+                                    onChange={(e) => setDraftHighlights(e.target.value)}
+                                    className="h-9 w-full rounded border border-[#CBD5E1] bg-white px-3 text-xs text-[#0B192C] focus:border-[#0B192C] focus:outline-none"
+                                  />
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  disabled={busyPkgId === pkg.id}
+                                  onClick={() => saveEditPackage(pkg)}
+                                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#0B192C] px-4 text-xs font-medium text-white hover:bg-[#142B47] disabled:opacity-60"
+                                >
+                                  <Check className="h-3.5 w-3.5 text-[#E5C158]" aria-hidden="true" />
+                                  {busyPkgId === pkg.id ? 'Saving…' : 'Save Changes'}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyPkgId === pkg.id}
+                                  onClick={() => setEditingPkgId(null)}
+                                  className="inline-flex h-9 items-center rounded-md border border-[#CBD5E1] bg-white px-3.5 text-xs font-medium text-[#475569] hover:text-[#0B192C] disabled:opacity-60"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            (() => {
+                              const detail = PACKAGE_DETAILS[pkg.id];
+                              const normalized = normalizePackageDisplay(pkg, detail);
+                              const { priceLabel } = getPackageCardPriceLabel(pkg, detail);
+                              const isBusy = busyPkgId === pkg.id;
+                              return (
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[11px] font-medium text-[#A67B1F]">
+                                      {pkg.category} · {normalized.durationLabel}
+                                    </p>
+                                    <h3 className="mt-0.5 truncate text-sm font-semibold text-[#0B192C]">
+                                      {normalized.title}
+                                    </h3>
+                                    <p className="mt-0.5 font-sans text-sm font-semibold tabular-nums text-[#0B192C]">
+                                      {priceLabel}
+                                      {justSaved && (
+                                        <span className="ml-2 font-sans text-xs font-medium text-[#A67B1F]">
+                                          Saved
+                                        </span>
+                                      )}
+                                    </p>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {detail && onViewPackageQuote && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() => onViewPackageQuote(pkg)}
+                                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 text-xs font-semibold text-[#0B192C] hover:bg-[#F5E9C8] disabled:opacity-60"
+                                      >
+                                        <FileText className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
+                                        Quote / PDF
+                                      </button>
+                                    )}
                                     <button
                                       type="button"
-                                      onClick={() => onViewPackageQuote(pkg)}
-                                      className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-3 text-xs font-semibold text-[#0B192C] hover:bg-[#F5E9C8]"
+                                      disabled={isBusy}
+                                      onClick={() => beginEditPackage(pkg)}
+                                      className="inline-flex h-9 items-center rounded-md border border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#0B192C] hover:border-[#C89B3C] disabled:opacity-60"
                                     >
-                                      <FileText className="h-3.5 w-3.5 text-[#A67B1F]" aria-hidden="true" />
-                                      Quote / PDF
+                                      Edit
                                     </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => beginEditPackage(pkg)}
-                                    className="inline-flex h-9 items-center rounded-md border border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#0B192C] hover:border-[#C89B3C]"
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => onDeletePackage(pkg.id)}
-                                    aria-label={`Delete package ${normalized.title}`}
-                                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-[#64748B] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                  </button>
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() => onDeletePackage(pkg.id)}
+                                      aria-label={`Delete package ${normalized.title}`}
+                                      className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-[#64748B] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#B91C1C] disabled:opacity-60"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </button>
+                                  </div>
                                 </div>
-                              </div>
-                            );
-                          })()
-                        )}
-                      </article>
-                    );
-                  })}
+                              );
+                            })()
+                          )}
+                        </article>
+                      );
+                    })}
                 </div>
               ) : (
                 <div className="space-y-3">

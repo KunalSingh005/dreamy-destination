@@ -12,6 +12,9 @@ export interface NormalizedPackageDisplay {
 
 const LEGACY_DUBAI_TITLE = 'Dubai Skyline & Desert Retreat';
 const LEGACY_THAILAND_TITLE = 'Thailand Pattaya & Bangkok 6N/7D';
+const DEFAULT_DUBAI_PRICE_INR = 44850;
+const DEFAULT_DUBAI_DURATION = '6 Days / 5 Nights';
+const DEFAULT_THAILAND_DURATION = '7 Days / 6 Nights';
 
 export function normalizePackageDisplay(
   pkg: TourPackage,
@@ -22,11 +25,18 @@ export function normalizePackageDisplay(
     pkg.id === 'pkg-thailand-pattaya-bangkok' &&
     (pkg.title === LEGACY_THAILAND_TITLE || pkg.priceINR === 29754);
 
+  const usesDefaultDuration =
+    (pkg.id === 'pkg-dubai-luxury' && pkg.duration === DEFAULT_DUBAI_DURATION) ||
+    (pkg.id === 'pkg-thailand-pattaya-bangkok' && pkg.duration === DEFAULT_THAILAND_DURATION);
+
+  const durationLabel =
+    usesDefaultDuration && detail?.durationLabel ? detail.durationLabel : pkg.duration;
+
   if (isLegacyThailand) {
     return {
       title: 'Thailand Holiday Package – Pattaya & Bangkok',
       destination: 'Pattaya (3N) · Bangkok (3N)',
-      durationLabel: detail?.durationLabel || pkg.duration,
+      durationLabel,
       highlights: [
         'IndiGo Flights (DEL–BKK) · 6E 1347 / 6E 1305',
         '4★ Grand Bella Pattaya & Ramada D’MA Bangkok',
@@ -40,7 +50,7 @@ export function normalizePackageDisplay(
   return {
     title: isLegacyDubai ? 'Dubai Bur Dubai 5N/6D Tour Package' : pkg.title,
     destination: isLegacyDubai ? 'Dubai · Bur Dubai' : pkg.destination,
-    durationLabel: detail?.durationLabel || pkg.duration,
+    durationLabel,
     highlights: isLegacyDubai
       ? [
           'CITYMAX Bur Dubai (3★ · Daily Breakfast)',
@@ -50,6 +60,39 @@ export function normalizePackageDisplay(
       : pkg.highlights,
     priceINR: pkg.priceINR,
     priceNote: pkg.priceNote,
+  };
+}
+
+export interface PackageCardPriceLabel {
+  priceLabel: string;
+  priceNote: string;
+}
+
+/**
+ * Returns the live price label shown on package cards and inside the Admin Panel.
+ * Shows the official AED quote only while Dubai still has its default INR seed value
+ * so any price edit made in the Admin Panel updates the live site immediately.
+ */
+export function getPackageCardPriceLabel(
+  pkg: TourPackage,
+  detail?: PackageDetailInfo | null
+): PackageCardPriceLabel {
+  const normalized = normalizePackageDisplay(pkg, detail);
+  const useDefaultAed =
+    pkg.id === 'pkg-dubai-luxury' &&
+    Boolean(detail?.pricePerPersonAED) &&
+    normalized.priceINR === DEFAULT_DUBAI_PRICE_INR;
+
+  if (useDefaultAed && detail?.pricePerPersonAED) {
+    return {
+      priceLabel: `AED ${detail.pricePerPersonAED.toLocaleString('en-IN')}`,
+      priceNote: `per person · ${detail.paxLabel} (excl. GST)`,
+    };
+  }
+
+  return {
+    priceLabel: `₹${Math.round(normalized.priceINR).toLocaleString('en-IN')}`,
+    priceNote: normalized.priceNote,
   };
 }
 
@@ -65,7 +108,9 @@ export function getPackagePricingDisplay(
   pkg: TourPackage,
   detail: PackageDetailInfo
 ): PackagePricingDisplay {
-  if (detail.pricePerPersonAED && detail.totalGroupAED) {
+  const isUnmodifiedDubai =
+    pkg.id !== 'pkg-dubai-luxury' || pkg.priceINR === DEFAULT_DUBAI_PRICE_INR;
+  if (isUnmodifiedDubai && detail.pricePerPersonAED && detail.totalGroupAED) {
     return {
       currency: 'AED',
       perPersonLabel: `AED ${detail.pricePerPersonAED.toLocaleString('en-IN')}`,
@@ -75,8 +120,12 @@ export function getPackagePricingDisplay(
     };
   }
 
-  const perPerson = detail.pricePerPersonINR ?? pkg.priceINR;
-  const totalGroup = detail.totalGroupINR ?? perPerson * Math.max(1, detail.paxCount || 1);
+  const perPerson =
+    pkg.priceINR > 0 ? pkg.priceINR : (detail.pricePerPersonINR ?? pkg.priceINR);
+  const totalGroup =
+    pkg.priceINR === detail.pricePerPersonINR && detail.totalGroupINR
+      ? detail.totalGroupINR
+      : perPerson * Math.max(1, detail.paxCount || 1);
   const hasFlights = Boolean(detail.flights && detail.flights.length > 0);
   return {
     currency: 'INR',

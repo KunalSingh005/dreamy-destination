@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dreamy Destination — Official Visiting Card (Front &amp; Back)</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --navy: #0b192c;
+        --navy-mid: #142b47;
+        --navy-light: #1e3a5f;
+        --gold: #c89b3c;
+        --gold-deep: #a67b1f;
+        --gold-soft: #e5c158;
+        --ink: #0b192c;
+        --muted: #475569;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #edf1f6;
+        color: var(--ink);
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        -webkit-font-smoothing: antialiased;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      /* Toolbar (screen only) */
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 24px;
+        background: #0b192c;
+        color: #ffffff;
+        border-bottom: 2px solid var(--gold);
+        box-shadow: 0 6px 24px rgba(11, 25, 44, 0.16);
+      }
+
+      .toolbar-title {
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .toolbar-sub {
+        font-size: 12px;
+        color: #e5c158;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .seg {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      .seg button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.8);
+        font: 500 12px/1 'Plus Jakarta Sans', sans-serif;
+        padding: 7px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 160ms ease, color 160ms ease;
+      }
+
+      .seg button.active {
+        background: #ffffff;
+        color: var(--navy);
+        font-weight: 600;
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: transparent;
+        color: #ffffff;
+        text-decoration: none;
+        font: 600 12px/1 'Plus Jakarta Sans', sans-serif;
+        padding: 9px 14px;
+        border-radius: 7px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 160ms ease;
+      }
+
+      .btn:hover {
+        border-color: var(--gold-soft);
+        color: var(--gold-soft);
+      }
+
+      .btn-gold {
+        background: var(--gold);
+        border-color: var(--gold);
+        color: var(--navy);
+      }
+
+      .btn-gold:hover {
+        background: var(--gold-soft);
+        border-color: var(--gold-soft);
+        color: var(--navy);
+      }
+
+      .stage {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 36px 20px 60px;
+      }
+
+      .hint {
+        margin: 0 0 26px;
+        font-size: 13px;
+        color: #475569;
+        text-align: center;
+      }
+
+      .showcase {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 32px;
+        justify-items: center;
+      }
+
+      .card-frame {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        max-width: 540px;
+      }
+
+      .side-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+        letter-spacing: 0.02em;
+      }
+
+      /* Standard 3.5" × 2" (88.9mm × 50.8mm) aspect ratio */
+      .vcard {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 88.9 / 50.8;
+        overflow: hidden;
+        border-radius: 6px;
+        box-shadow: 0 24px 52px -18px rgba(11, 25, 44, 0.34), 0 4px 12px rgba(11, 25, 44, 0.1);
+        container-type: inline-size;
+      }
+
+      /* ===== FRONT (DEEP NAVY LUXURY) ===== */
+      .vcard-front {
+        background: linear-gradient(135deg, #0b192c 0%, #10243e 58%, #081220 100%);
+        color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 6cqw 7cqw;
+        text-align: center;
+      }
+
+      .vcard-front .grid-tex {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(229, 193, 88, 0.055) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(229, 193, 88, 0.055) 1px, transparent 1px);
+        background-size: 10cqw 10cqw;
+        pointer-events: none;
+      }
+
+      .vcard-front .curve-tr {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 28cqw;
+        height: 28cqw;
+        pointer-events: none;
+      }
+
+      .vcard-front .curve-bl {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 28cqw;
+        height: 28cqw;
+        pointer-events: none;
+      }
+
+      .vcard-front .gold-border {
+        position: absolute;
+        inset: 2.2cqw;
+        border: 0.25cqw solid rgba(229, 193, 88, 0.34);
+        pointer-events: none;
+      }
+
+      .front-content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .front-logo {
+        width: 19.5cqw;
+        height: 19.5cqw;
+      }
+
+      .front-name {
+        margin-top: 1.9cqw;
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: 6.5cqw;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        line-height: 1.06;
+        color: #ffffff;
+      }
+
+      .front-tag {
+        margin-top: 1cqw;
+        font-size: 2.55cqw;
+        font-weight: 500;
+        color: #e5c158;
+        letter-spacing: 0.03em;
+      }
+
+      .front-divider {
+        width: 28cqw;
+        height: 0.34cqw;
+        margin: 2.5cqw auto 2.2cqw;
+        background: linear-gradient(90deg, transparent, #e5c158, transparent);
+      }
+
+      .front-services {
+        font-size: 2.25cqw;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.9);
+        letter-spacing: 0.035em;
+        white-space: nowrap;
+      }
+
+      .front-services .dot {
+        color: #e5c158;
+        margin: 0 0.85cqw;
+      }
+
+      /* ===== BACK (CRISP WHITE EXECUTIVE) ===== */
+      .vcard-back {
+        background: #ffffff;
+        color: var(--navy);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 5.2cqw 6cqw 5cqw;
+      }
+
+      .vcard-back .curve-tr-light {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 20cqw;
+        height: 20cqw;
+        pointer-events: none;
+      }
+
+      .vcard-back .curve-bl-light {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 22cqw;
+        height: 22cqw;
+        pointer-events: none;
+      }
+
+      .vcard-back .wm {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -48%);
+        width: 34cqw;
+        height: 34cqw;
+        opacity: 0.055;
+        pointer-events: none;
+      }
+
+      .back-top {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 3cqw;
+      }
+
+      .back-brand {
+        display: flex;
+        align-items: center;
+        gap: 2cqw;
+      }
+
+      .back-logo {
+        width: 9cqw;
+        height: 9cqw;
+      }
+
+      .back-brand-name {
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: 3.25cqw;
+        font-weight: 700;
+        color: var(--navy);
+        line-height: 1.05;
+      }
+
+      .back-brand-sub {
+        font-size: 1.8cqw;
+        font-weight: 600;
+        color: var(--gold-deep);
+        margin-top: 0.35cqw;
+      }
+
+      .back-phone-badge {
+        text-align: right;
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 3.05cqw;
+        font-weight: 600;
+        color: var(--navy);
+        font-variant-numeric: tabular-nums;
+        padding-right: 2.2cqw;
+      }
+
+      .back-phone-label {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.65cqw;
+        font-weight: 600;
+        color: var(--gold-deep);
+        letter-spacing: 0.03em;
+        margin-bottom: 0.35cqw;
+      }
+
+      .back-center {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        padding: 1cqw 0 0.6cqw;
+      }
+
+      .person-name {
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: 5.5cqw;
+        font-weight: 700;
+        color: var(--navy);
+        letter-spacing: -0.015em;
+        line-height: 1.08;
+      }
+
+      .person-role {
+        margin-top: 0.8cqw;
+        font-size: 2.25cqw;
+        font-weight: 600;
+        color: var(--gold-deep);
+        letter-spacing: 0.03em;
+      }
+
+      .person-services {
+        margin-top: 1.2cqw;
+        font-size: 1.98cqw;
+        font-weight: 500;
+        color: #334155;
+        line-height: 1.4;
+      }
+
+      .back-bottom {
+        position: relative;
+        z-index: 2;
+        border-top: 0.4cqw solid var(--gold);
+        padding-top: 2cqw;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.8cqw;
+        text-align: center;
+      }
+
+      .contact-line {
+        display: inline-flex;
+        align-items: center;
+        gap: 1.1cqw;
+        font-size: 2.15cqw;
+        font-weight: 600;
+        color: var(--navy);
+        line-height: 1.25;
+      }
+
+      .contact-line.sub {
+        font-size: 2.02cqw;
+        font-weight: 500;
+        color: #334155;
+      }
+
+      .contact-line .sep {
+        color: var(--gold);
+        font-weight: 700;
+      }
+
+      .back-bottom-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1.25cqw;
+        background: linear-gradient(90deg, var(--navy) 0%, var(--navy) 64%, var(--gold) 100%);
+      }
+
+      /* A4 Press Sheet Mode (8 cards per side with cut marks) */
+      .press-sheets {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+      }
+
+      body.mode-sheet .showcase,
+      body.mode-sheet .hint {
+        display: none;
+      }
+
+      body.mode-sheet .press-sheets {
+        display: flex;
+      }
+
+      .a4-page {
+        width: 210mm;
+        height: 297mm;
+        background: #ffffff;
+        padding: 18mm 12mm;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 24px 60px rgba(11, 25, 44, 0.16);
+        page-break-after: always;
+      }
+
+      .a4-page:last-child {
+        page-break-after: avoid;
+      }
+
+      .a4-caption {
+        margin-bottom: 6mm;
+        font-size: 9pt;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .card-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 88.9mm);
+        grid-auto-rows: 50.8mm;
+        gap: 4mm;
+      }
+
+      .crop-wrap {
+        position: relative;
+        width: 88.9mm;
+        height: 50.8mm;
+      }
+
+      .crop-wrap .vcard {
+        border-radius: 0;
+        box-shadow: none;
+        outline: 0.15mm solid #cbd5e1;
+      }
+
+      /* Corner crop marks */
+      .crop-mark {
+        position: absolute;
+        width: 2.8mm;
+        height: 2.8mm;
+        pointer-events: none;
+      }
+      .cm-tl {
+        top: -1.4mm;
+        left: -1.4mm;
+        border-top: 0.25mm solid #64748b;
+        border-left: 0.25mm solid #64748b;
+      }
+      .cm-tr {
+        top: -1.4mm;
+        right: -1.4mm;
+        border-top: 0.25mm solid #64748b;
+        border-right: 0.25mm solid #64748b;
+      }
+      .cm-bl {
+        bottom: -1.4mm;
+        left: -1.4mm;
+        border-bottom: 0.25mm solid #64748b;
+        border-left: 0.25mm solid #64748b;
+      }
+      .cm-br {
+        bottom: -1.4mm;
+        right: -1.4mm;
+        border-bottom: 0.25mm solid #64748b;
+        border-right: 0.25mm solid #64748b;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      @media print {
+        html,
+        body {
+          background: #ffffff;
+        }
+        .toolbar,
+        .hint,
+        .side-label,
+        .a4-caption {
+          display: none !important;
+        }
+        .stage {
+          padding: 0;
+          max-width: none;
+        }
+        body:not(.mode-sheet) .showcase {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 14mm;
+          padding-top: 22mm;
+        }
+        body:not(.mode-sheet) .card-frame {
+          max-width: 88.9mm;
+        }
+        body:not(.mode-sheet) .vcard {
+          border-radius: 0;
+          box-shadow: none;
+          outline: 0.2mm solid #cbd5e1;
+        }
+        body.mode-sheet .press-sheets {
+          gap: 0;
+        }
+        body.mode-sheet .a4-page {
+          box-shadow: none;
+          padding: 18mm 12mm;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div>
+        <div class="toolbar-title">Dreamy Destination — Visiting Card</div>
+        <div class="toolbar-sub">Standard 3.5" × 2" (88.9 × 50.8 mm) · Front &amp; Back</div>
+      </div>
+      <div class="toolbar-actions">
+        <div class="seg" role="group" aria-label="Visiting card layout">
+          <button type="button" id="btn-showcase" class="active">Front &amp; Back</button>
+          <button type="button" id="btn-sheet">A4 Print Sheet (8 Cards)</button>
+        </div>
+        <a class="btn" href="/letterhead.html">Letterhead</a>
+        <a class="btn" href="/">Website</a>
+        <button type="button" class="btn btn-gold" id="btn-print">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <p class="hint">
+        Exact PDF-traced logo in the website's <strong>Navy Blue (#0B192C)</strong>, <strong>Gold (#C89B3C / #E5C158)</strong> &amp; <strong>White</strong> theme. Switch to <strong>A4 Print Sheet</strong> for duplex printing with corner cut marks.
+      </p>
+
+      <!-- Showcase View -->
+      <section class="showcase" aria-label="Visiting card front and back preview">
+        <div class="card-frame">
+          <span class="side-label">Front Side — Deep Navy &amp; Gold</span>
+          <div class="vcard vcard-front" id="card-front-tpl">
+            <div class="grid-tex"></div>
+            <div class="gold-border"></div>
+            <svg class="curve-tr" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M22 0C72 8 112 48 120 98V0H22Z" fill="#C89B3C" fill-opacity="0.22" />
+              <path d="M56 0C88 8 112 32 120 64V0H56Z" fill="#E5C158" fill-opacity="0.18" />
+            </svg>
+            <svg class="curve-bl" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M98 120C48 112 8 72 0 22V120H98Z" fill="#C89B3C" fill-opacity="0.22" />
+              <path d="M64 120C32 112 8 88 0 56V120H64Z" fill="#E5C158" fill-opacity="0.18" />
+            </svg>
+
+            <div class="front-content">
+              <svg class="front-logo" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Dreamy Destination logo">
+                <defs>
+                  <linearGradient id="vcf-gold" x1="26" y1="14" x2="92" y2="96" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#F3D882" />
+                    <stop offset="52%" stop-color="#E5C158" />
+                    <stop offset="100%" stop-color="#C89B3C" />
+                  </linearGradient>
+                  <linearGradient id="vcf-stem" x1="27" y1="23" x2="71" y2="96" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FFFFFF" />
+                    <stop offset="55%" stop-color="#F8FAFC" />
+                    <stop offset="100%" stop-color="#E2E8F0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M27.25 15.67L29.19 15.58L40.50 19.96L48.28 23.15L56.18 23.51L61.41 23.94L65.42 24.57L69.92 25.73L73.69 27.22L77.33 29.19L81.28 32.08L84.02 34.73L86.60 37.92L88.18 40.47L89.89 43.99L90.80 46.55L91.89 50.80L92.32 53.36L92.71 58.34L92.71 61.74L92.53 64.05L91.92 67.94L90.52 73.05L89.25 76.42L87.00 80.59L85.27 83.02L83.32 85.21L81.07 87.27L79.16 88.82L76.00 90.89L73.69 92.07L70.40 93.41L67.61 94.23L63.60 95.14L60.44 95.57L59.16 95.54L59.68 95.29L63.84 94.44L66.51 93.56L68.95 92.56L73.02 90.31L75.84 88.00L77.27 86.54L79.22 84.11L80.46 81.92L81.35 79.86L82.38 75.84L82.65 72.32L82.53 68.19L82.29 66.24L81.41 62.59L80.25 59.46L78.28 55.54L75.88 51.84L73.66 48.98L72.53 47.64L69.07 44.12L63.11 38.95L56.91 34.24L43.78 25.67L38.07 22.17L29.07 17.10Z"
+                  fill="url(#vcf-gold)"
+                />
+                <path
+                  d="M59.59 93.38L56.79 94.72L52.05 95.78L27.86 95.99L27.19 95.66L27.04 23.69L27.13 23.33L27.37 23.15L35.15 23.09L36.61 23.51L42.08 27.31L47.92 31.84L51.44 34.94L55.91 39.38L55.57 39.56L53.14 39.25L47.31 39.19L46.82 39.28L46.55 39.86L46.58 78.76L46.76 79.73L47.06 79.86L51.56 79.83L56.91 79.40L60.31 78.70L63.72 77.39L66.58 75.60L68.40 73.90L70.16 71.35L71.38 68.34L71.62 68.43L71.68 71.71L71.26 75.84L70.16 80.22L68.89 83.38L67.24 86.27L64.75 89.46L62.11 91.77Z"
+                  fill="url(#vcf-stem)"
+                />
+                <path
+                  d="M27.98 16.67L27.83 16.89L27.89 17.62L27.74 17.86L27.01 17.37L25.61 15.67L17.89 12.84L17.55 13.12L16.73 16.28L16.95 16.64L17.68 17.13L17.65 17.37L14.00 15.94L13.12 15.18L13.39 15.03L13.76 15.06L13.97 14.82L13.66 13.48L13.39 13.18L12.75 12.87L12.36 12.39L12.78 12.24L13.27 12.30L13.42 12.14L13.15 10.72L10.35 9.26L7.95 7.53L7.49 6.92L7.28 6.19L7.56 5.95L8.53 5.79L10.59 6.16L14.85 7.86L15.46 7.89L18.13 6.70L18.16 6.43L17.71 5.82L17.86 5.70L19.23 6.13L19.83 6.10L22.57 4.85L22.75 4.61L22.60 4.24L22.75 4.00L23.60 4.21L26.43 5.70L27.13 6.16L27.13 6.31L25.55 6.01L23.15 7.65L22.63 8.22L22.02 8.41L19.86 9.84L19.59 10.20L20.08 10.66L22.75 12.11L26.03 14.21L26.64 14.45L29.07 13.60L29.92 13.69L30.32 14.09L28.89 15.18Z"
+                  fill="#FFFFFF"
+                />
+              </svg>
+              <div class="front-name">Dreamy Destination</div>
+              <div class="front-tag">Your Dream Journey Begins Here!</div>
+              <div class="front-divider"></div>
+              <div class="front-services">
+                Packages<span class="dot">·</span>Visas<span class="dot">·</span>Flights<span class="dot">·</span>Rail Europe<span class="dot">·</span>Transfers<span class="dot">·</span>Insurance
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-frame">
+          <span class="side-label">Back Side — Crisp White &amp; Navy Details</span>
+          <div class="vcard vcard-back" id="card-back-tpl">
+            <svg class="curve-tr-light" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M26 0C76 10 110 44 120 94V0H26Z" fill="#0B192C" />
+              <path d="M18 0C70 10 110 50 120 102V92C108 44 76 12 28 0H18Z" fill="#C89B3C" />
+            </svg>
+            <svg class="curve-bl-light" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M94 120C44 110 10 76 0 26V120H94Z" fill="#0B192C" fill-opacity="0.08" />
+              <path d="M102 120C50 110 10 70 0 18V26C10 74 46 110 94 120H102Z" fill="#C89B3C" fill-opacity="0.5" />
+            </svg>
+
+            <!-- Subtle centered watermark matching original visiting card PDF -->
+            <svg class="wm" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path
+                d="M27.25 15.67L29.19 15.58L40.50 19.96L48.28 23.15L56.18 23.51L61.41 23.94L65.42 24.57L69.92 25.73L73.69 27.22L77.33 29.19L81.28 32.08L84.02 34.73L86.60 37.92L88.18 40.47L89.89 43.99L90.80 46.55L91.89 50.80L92.32 53.36L92.71 58.34L92.71 61.74L92.53 64.05L91.92 67.94L90.52 73.05L89.25 76.42L87.00 80.59L85.27 83.02L83.32 85.21L81.07 87.27L79.16 88.82L76.00 90.89L73.69 92.07L70.40 93.41L67.61 94.23L63.60 95.14L60.44 95.57L59.16 95.54L59.68 95.29L63.84 94.44L66.51 93.56L68.95 92.56L73.02 90.31L75.84 88.00L77.27 86.54L79.22 84.11L80.46 81.92L81.35 79.86L82.38 75.84L82.65 72.32L82.53 68.19L82.29 66.24L81.41 62.59L80.25 59.46L78.28 55.54L75.88 51.84L73.66 48.98L72.53 47.64L69.07 44.12L63.11 38.95L56.91 34.24L43.78 25.67L38.07 22.17L29.07 17.10Z"
+                fill="#C89B3C"
+              />
+              <path
+                d="M59.59 93.38L56.79 94.72L52.05 95.78L27.86 95.99L27.19 95.66L27.04 23.69L27.13 23.33L27.37 23.15L35.15 23.09L36.61 23.51L42.08 27.31L47.92 31.84L51.44 34.94L55.91 39.38L55.57 39.56L53.14 39.25L47.31 39.19L46.82 39.28L46.55 39.86L46.58 78.76L46.76 79.73L47.06 79.86L51.56 79.83L56.91 79.40L60.31 78.70L63.72 77.39L66.58 75.60L68.40 73.90L70.16 71.35L71.38 68.34L71.62 68.43L71.68 71.71L71.26 75.84L70.16 80.22L68.89 83.38L67.24 86.27L64.75 89.46L62.11 91.77Z"
+                fill="#0B192C"
+              />
+              <path
+                d="M27.98 16.67L27.83 16.89L27.89 17.62L27.74 17.86L27.01 17.37L25.61 15.67L17.89 12.84L17.55 13.12L16.73 16.28L16.95 16.64L17.68 17.13L17.65 17.37L14.00 15.94L13.12 15.18L13.39 15.03L13.76 15.06L13.97 14.82L13.66 13.48L13.39 13.18L12.75 12.87L12.36 12.39L12.78 12.24L13.27 12.30L13.42 12.14L13.15 10.72L10.35 9.26L7.95 7.53L7.49 6.92L7.28 6.19L7.56 5.95L8.53 5.79L10.59 6.16L14.85 7.86L15.46 7.89L18.13 6.70L18.16 6.43L17.71 5.82L17.86 5.70L19.23 6.13L19.83 6.10L22.57 4.85L22.75 4.61L22.60 4.24L22.75 4.00L23.60 4.21L26.43 5.70L27.13 6.16L27.13 6.31L25.55 6.01L23.15 7.65L22.63 8.22L22.02 8.41L19.86 9.84L19.59 10.20L20.08 10.66L22.75 12.11L26.03 14.21L26.64 14.45L29.07 13.60L29.92 13.69L30.32 14.09L28.89 15.18Z"
+                fill="#0B192C"
+              />
+            </svg>
+
+            <div class="back-top">
+              <div class="back-brand">
+                <svg class="back-logo" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Dreamy Destination logo">
+                  <defs>
+                    <linearGradient id="vcb-gold" x1="26" y1="14" x2="92" y2="96" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#E5C158" />
+                      <stop offset="52%" stop-color="#C89B3C" />
+                      <stop offset="100%" stop-color="#A67B1F" />
+                    </linearGradient>
+                    <linearGradient id="vcb-stem" x1="27" y1="23" x2="71" y2="96" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#1B365D" />
+                      <stop offset="55%" stop-color="#0B192C" />
+                      <stop offset="100%" stop-color="#07101D" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M27.25 15.67L29.19 15.58L40.50 19.96L48.28 23.15L56.18 23.51L61.41 23.94L65.42 24.57L69.92 25.73L73.69 27.22L77.33 29.19L81.28 32.08L84.02 34.73L86.60 37.92L88.18 40.47L89.89 43.99L90.80 46.55L91.89 50.80L92.32 53.36L92.71 58.34L92.71 61.74L92.53 64.05L91.92 67.94L90.52 73.05L89.25 76.42L87.00 80.59L85.27 83.02L83.32 85.21L81.07 87.27L79.16 88.82L76.00 90.89L73.69 92.07L70.40 93.41L67.61 94.23L63.60 95.14L60.44 95.57L59.16 95.54L59.68 95.29L63.84 94.44L66.51 93.56L68.95 92.56L73.02 90.31L75.84 88.00L77.27 86.54L79.22 84.11L80.46 81.92L81.35 79.86L82.38 75.84L82.65 72.32L82.53 68.19L82.29 66.24L81.41 62.59L80.25 59.46L78.28 55.54L75.88 51.84L73.66 48.98L72.53 47.64L69.07 44.12L63.11 38.95L56.91 34.24L43.78 25.67L38.07 22.17L29.07 17.10Z"
+                    fill="url(#vcb-gold)"
+                  />
+                  <path
+                    d="M59.59 93.38L56.79 94.72L52.05 95.78L27.86 95.99L27.19 95.66L27.04 23.69L27.13 23.33L27.37 23.15L35.15 23.09L36.61 23.51L42.08 27.31L47.92 31.84L51.44 34.94L55.91 39.38L55.57 39.56L53.14 39.25L47.31 39.19L46.82 39.28L46.55 39.86L46.58 78.76L46.76 79.73L47.06 79.86L51.56 79.83L56.91 79.40L60.31 78.70L63.72 77.39L66.58 75.60L68.40 73.90L70.16 71.35L71.38 68.34L71.62 68.43L71.68 71.71L71.26 75.84L70.16 80.22L68.89 83.38L67.24 86.27L64.75 89.46L62.11 91.77Z"
+                    fill="url(#vcb-stem)"
+                  />
+                  <path
+                    d="M27.98 16.67L27.83 16.89L27.89 17.62L27.74 17.86L27.01 17.37L25.61 15.67L17.89 12.84L17.55 13.12L16.73 16.28L16.95 16.64L17.68 17.13L17.65 17.37L14.00 15.94L13.12 15.18L13.39 15.03L13.76 15.06L13.97 14.82L13.66 13.48L13.39 13.18L12.75 12.87L12.36 12.39L12.78 12.24L13.27 12.30L13.42 12.14L13.15 10.72L10.35 9.26L7.95 7.53L7.49 6.92L7.28 6.19L7.56 5.95L8.53 5.79L10.59 6.16L14.85 7.86L15.46 7.89L18.13 6.70L18.16 6.43L17.71 5.82L17.86 5.70L19.23 6.13L19.83 6.10L22.57 4.85L22.75 4.61L22.60 4.24L22.75 4.00L23.60 4.21L26.43 5.70L27.13 6.16L27.13 6.31L25.55 6.01L23.15 7.65L22.63 8.22L22.02 8.41L19.86 9.84L19.59 10.20L20.08 10.66L22.75 12.11L26.03 14.21L26.64 14.45L29.07 13.60L29.92 13.69L30.32 14.09L28.89 15.18Z"
+                    fill="#0B192C"
+                  />
+                </svg>
+                <div>
+                  <div class="back-brand-name">Dreamy Destination</div>
+                  <div class="back-brand-sub">Travel &amp; Visa Consultancy</div>
+                </div>
+              </div>
+
+              <div class="back-phone-badge">
+                <div class="back-phone-label">Call / WhatsApp</div>
+                <div>+91 93150 93163</div>
+              </div>
+            </div>
+
+            <div class="back-center">
+              <div class="person-name">Joginder Thakur</div>
+              <div class="person-role">Founder &amp; Lead Travel Advisor</div>
+              <div class="person-services">
+                Domestic &amp; International Tour Packages · Flight Ticketing<br />
+                14-Country Visa Consultancy · Rail Europe · Hotels · Transfers · Insurance
+              </div>
+            </div>
+
+            <div class="back-bottom">
+              <div class="contact-line">
+                B-1010, Block B, Sawda Colony, Delhi – 110081, India
+              </div>
+              <div class="contact-line sub">
+                <span>destinationdreamyy@gmail.com</span>
+                <span class="sep">·</span>
+                <span>dreamy-destination-eight.vercel.app</span>
+              </div>
+            </div>
+
+            <div class="back-bottom-bar"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- A4 Press Sheet (Populated by JS) -->
+      <section class="press-sheets" id="press-sheets" aria-label="A4 print sheet with 8 cards per side"></section>
+    </main>
+
+    <script>
+      const btnShowcase = document.getElementById('btn-showcase');
+      const btnSheet = document.getElementById('btn-sheet');
+      const btnPrint = document.getElementById('btn-print');
+      const pressSheets = document.getElementById('press-sheets');
+      let sheetsBuilt = false;
+
+      function buildPressSheets() {
+        if (sheetsBuilt) return;
+        const frontTpl = document.getElementById('card-front-tpl');
+        const backTpl = document.getElementById('card-back-tpl');
+
+        const makePage = (tpl, title) => {
+          const page = document.createElement('div');
+          page.className = 'a4-page';
+          const cap = document.createElement('div');
+          cap.className = 'a4-caption';
+          cap.textContent = title;
+          page.appendChild(cap);
+
+          const grid = document.createElement('div');
+          grid.className = 'card-grid';
+          for (let i = 0; i < 8; i++) {
+            const wrap = document.createElement('div');
+            wrap.className = 'crop-wrap';
+            const clone = tpl.cloneNode(true);
+            clone.removeAttribute('id');
+            // Deduplicate SVG gradient IDs inside clones so print engines render every card cleanly
+            clone.querySelectorAll('[id]').forEach((el) => {
+              const oldId = el.id;
+              const newId = `${oldId}-${i}`;
+              el.id = newId;
+              clone.querySelectorAll(`[fill="url(#${oldId})"]`).forEach((p) => {
+                p.setAttribute('fill', `url(#${newId})`);
+              });
+            });
+            wrap.appendChild(clone);
+            ['cm-tl', 'cm-tr', 'cm-bl', 'cm-br'].forEach((cls) => {
+              const m = document.createElement('span');
+              m.className = `crop-mark ${cls}`;
+              wrap.appendChild(m);
+            });
+            grid.appendChild(wrap);
+          }
+          page.appendChild(grid);
+          return page;
+        };
+
+        pressSheets.appendChild(makePage(frontTpl, 'Page 1 — Front Side (8 × 88.9mm × 50.8mm, cut along marks)'));
+        pressSheets.appendChild(makePage(backTpl, 'Page 2 — Back Side (Duplex flip on long edge)'));
+        sheetsBuilt = true;
+      }
+
+      btnShowcase.addEventListener('click', () => {
+        document.body.classList.remove('mode-sheet');
+        btnShowcase.classList.add('active');
+        btnSheet.classList.remove('active');
+      });
+
+      btnSheet.addEventListener('click', () => {
+        buildPressSheets();
+        document.body.classList.add('mode-sheet');
+        btnSheet.classList.add('active');
+        btnShowcase.classList.remove('active');
+      });
+
+      btnPrint.addEventListener('click', () => window.print());
+    </script>
+  </body>
+</html>
