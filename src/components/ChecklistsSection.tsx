@@ -1,11 +1,30 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Check, FileCheck2, X } from 'lucide-react';
-import { COUNTRIES, CountryVisa, RegionFilter } from '../data/visaData';
+import { ArrowRight, Check, FileCheck2, MessageCircle, X } from 'lucide-react';
+import { BRAND, COUNTRIES, CountryVisa, RegionFilter } from '../data/visaData';
 import { computeChecklistProgress, filterCountries, formatINR } from '../utils/bookingLogic';
+import {
+  VISA_PROFILE_SIGNALS,
+  buildVisaReadinessWhatsAppMessage,
+  computeVisaReadinessScore,
+} from '../utils/smartTools';
+import { buildWhatsAppHref } from '../utils/whatsappReply';
 import { LocationAutocomplete } from './LocationAutocomplete';
 import { SafeImage } from './SafeImage';
 import { EditorialReveal } from './EditorialReveal';
+
+const SIGNAL_STORAGE_KEY = 'dd_visa_profile_signals_v1';
+
+function loadProfileSignals(): Record<string, string[]> {
+  try {
+    const raw = window.localStorage.getItem(SIGNAL_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string[]>) : {};
+  } catch {
+    return {};
+  }
+}
 
 interface ChecklistsSectionProps {
   checklistState: Record<string, string[]>;
@@ -52,6 +71,27 @@ export function ChecklistsSection({
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [activeCountry, setActiveCountry] = useState<CountryVisa | null>(null);
+  const [profileSignals, setProfileSignals] = useState<Record<string, string[]>>(() =>
+    typeof window !== 'undefined' ? loadProfileSignals() : {}
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIGNAL_STORAGE_KEY, JSON.stringify(profileSignals));
+    } catch {
+      // Ignore storage quota errors in restricted frames
+    }
+  }, [profileSignals]);
+
+  function toggleProfileSignal(countryId: string, signalId: string) {
+    setProfileSignals((prev) => {
+      const current = prev[countryId] ?? [];
+      const next = current.includes(signalId)
+        ? current.filter((id) => id !== signalId)
+        : [...current, signalId];
+      return { ...prev, [countryId]: next };
+    });
+  }
 
   const filtered = useMemo(
     () => filterCountries(COUNTRIES, deferredQuery, region),
@@ -74,9 +114,21 @@ export function ChecklistsSection({
   }, [activeCountry]);
 
   const activeChecked = activeCountry ? checklistState[activeCountry.id] ?? [] : [];
+  const activeSignals = activeCountry ? profileSignals[activeCountry.id] ?? [] : [];
   const activeProgress = activeCountry
     ? computeChecklistProgress(activeCountry, activeChecked)
     : null;
+  const activeReadiness =
+    activeCountry && activeProgress
+      ? computeVisaReadinessScore(activeCountry, activeProgress, activeChecked, activeSignals)
+      : null;
+  const activeReviewHref =
+    activeCountry && activeReadiness
+      ? buildWhatsAppHref(
+          BRAND.whatsappNumber,
+          buildVisaReadinessWhatsAppMessage(activeCountry, activeReadiness)
+        )
+      : '#';
 
   return (
     <section id="visas" className="scroll-mt-16 bg-[#F8F9FB] py-20 lg:py-24">
@@ -333,72 +385,158 @@ export function ChecklistsSection({
               </div>
 
               <div className="flex-1 overflow-y-auto px-6 py-6">
-                <div className="rounded-md bg-[#F8F9FB] p-4">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-sm font-medium text-[#0B192C]">
-                      {activeProgress.ready
-                        ? 'All mandatory documents ready'
-                        : 'Document readiness'}
+                {activeReadiness && (
+                  <div className="rounded-lg bg-[#0B192C] p-4 text-white">
+                    <div className="flex items-end justify-between gap-3">
+                      <div>
+                        <p className="text-[11px] font-medium text-[#E5C158]">
+                          Visa File Readiness Score
+                        </p>
+                        <p className="mt-0.5 font-display text-xl font-medium text-white">
+                          {activeReadiness.band}
+                        </p>
+                      </div>
+                      <p className="font-sans text-3xl font-semibold leading-none tabular-nums text-[#E5C158]">
+                        {activeReadiness.score}
+                        <span className="text-sm font-normal text-white/60">/100</span>
+                      </p>
+                    </div>
+                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                      <div
+                        style={{ width: `${activeReadiness.score}%` }}
+                        className="h-full rounded-full bg-[#E5C158] transition-[width] duration-200 ease-out"
+                      />
+                    </div>
+                    <p className="mt-2.5 text-[11px] tabular-nums text-white/75">
+                      Docs {activeReadiness.docScore}/60 ({activeProgress.completedRequired}/
+                      {activeProgress.totalRequired} mandatory) · Profile{' '}
+                      {activeReadiness.profileScore}/40
                     </p>
-                    <p className="font-sans text-sm font-semibold tabular-nums text-[#A67B1F]">
-                      {activeProgress.completedRequired}/{activeProgress.totalRequired} required ·{' '}
-                      {activeProgress.percent}%
+                    {activeReadiness.missingGaps.length > 0 && (
+                      <div className="mt-3 border-t border-white/15 pt-2.5">
+                        <p className="text-[11px] font-semibold text-white/90">
+                          Top gaps to strengthen:
+                        </p>
+                        <ul className="mt-1 space-y-0.5 text-[11px] text-white/75">
+                          {activeReadiness.missingGaps.map((gap) => (
+                            <li key={gap}>· {gap}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <p className="mt-2.5 text-[10px] leading-snug text-white/50">
+                      Self-check guidance only. Final visa decisions rest solely with the embassy or
+                      consulate.
                     </p>
                   </div>
-                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E7EF]">
-                    <div
-                      style={{ width: `${activeProgress.percent}%` }}
-                      className={`h-full rounded-full transition-[width] duration-200 ease-out ${
-                        activeProgress.ready ? 'bg-[#0B192C]' : 'bg-[#C89B3C]'
-                      }`}
-                    />
-                  </div>
-                </div>
+                )}
 
-                <ul className="mt-6 divide-y divide-[#F1F4F8]">
-                  {activeCountry.checklist.map((item) => {
-                    const checked = activeChecked.includes(item.id);
-                    return (
-                      <li key={item.id} className="py-4">
-                        <label className="flex cursor-pointer items-start gap-3.5">
-                          <span className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
+                <div className="mt-5">
+                  <p className="text-xs font-semibold text-[#0B192C]">
+                    1. Quick Profile Check (+8 pts each)
+                  </p>
+                  <div className="mt-2.5 space-y-2">
+                    {VISA_PROFILE_SIGNALS.map((sig) => {
+                      const active = activeSignals.includes(sig.id);
+                      return (
+                        <label
+                          key={sig.id}
+                          className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 transition-colors ${
+                            active
+                              ? 'border-[#C89B3C] bg-[#FBF6E9]'
+                              : 'border-[#E2E7EF] bg-[#F8F9FB] hover:border-[#CBD5E1]'
+                          }`}
+                        >
+                          <span className="relative mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
                             <input
                               type="checkbox"
-                              checked={checked}
-                              onChange={() => onToggleChecklistItem(activeCountry.id, item.id)}
+                              checked={active}
+                              onChange={() => toggleProfileSignal(activeCountry.id, sig.id)}
                               className="peer sr-only"
                             />
                             <span
-                              className={`flex h-5 w-5 items-center justify-center rounded border transition-colors ${
-                                checked
+                              className={`flex h-4 w-4 items-center justify-center rounded border transition-colors ${
+                                active
                                   ? 'border-[#0B192C] bg-[#0B192C] text-[#E5C158]'
                                   : 'border-[#94A3B8] bg-white'
                               }`}
                             >
-                              {checked && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                              {active && <Check className="h-3 w-3" aria-hidden="true" />}
                             </span>
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p
-                              className={`text-sm font-medium leading-snug ${
-                                checked ? 'text-[#64748B] line-through' : 'text-[#0B192C]'
-                              }`}
-                            >
-                              {item.label}
-                            </p>
-                            <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
-                              {item.category} · {item.required ? 'Mandatory' : 'Optional'} —{' '}
-                              {item.hint}
-                            </p>
+                            <p className="text-xs font-medium text-[#0B192C]">{sig.label}</p>
+                            <p className="text-[11px] text-[#64748B]">{sig.hint}</p>
                           </div>
                         </label>
-                      </li>
-                    );
-                  })}
-                </ul>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-6 border-t border-[#E2E7EF] pt-5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#0B192C]">
+                      2. Country Document Checklist (60 pts)
+                    </p>
+                    <p className="font-sans text-xs font-semibold tabular-nums text-[#A67B1F]">
+                      {activeProgress.percent}% ready
+                    </p>
+                  </div>
+                  <ul className="mt-2 divide-y divide-[#F1F4F8]">
+                    {activeCountry.checklist.map((item) => {
+                      const checked = activeChecked.includes(item.id);
+                      return (
+                        <li key={item.id} className="py-3.5">
+                          <label className="flex cursor-pointer items-start gap-3.5">
+                            <span className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => onToggleChecklistItem(activeCountry.id, item.id)}
+                                className="peer sr-only"
+                              />
+                              <span
+                                className={`flex h-5 w-5 items-center justify-center rounded border transition-colors ${
+                                  checked
+                                    ? 'border-[#0B192C] bg-[#0B192C] text-[#E5C158]'
+                                    : 'border-[#94A3B8] bg-white'
+                                }`}
+                              >
+                                {checked && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                              </span>
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className={`text-sm font-medium leading-snug ${
+                                  checked ? 'text-[#64748B] line-through' : 'text-[#0B192C]'
+                                }`}
+                              >
+                                {item.label}
+                              </p>
+                              <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
+                                {item.category} · {item.required ? 'Mandatory' : 'Optional'} —{' '}
+                                {item.hint}
+                              </p>
+                            </div>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               </div>
 
-              <div className="border-t border-[#E2E7EF] bg-[#F8F9FB] px-6 py-5">
+              <div className="space-y-2.5 border-t border-[#E2E7EF] bg-[#F8F9FB] px-6 py-4">
+                <a
+                  href={activeReviewHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md border border-[#C89B3C] bg-[#FBF6E9] px-5 py-2 text-xs font-semibold text-[#0B192C] transition-colors hover:bg-[#F5E9C8]"
+                >
+                  <MessageCircle className="h-4 w-4 text-[#A67B1F]" aria-hidden="true" />
+                  Get Free Desk Review on WhatsApp
+                </a>
                 <button
                   type="button"
                   onClick={() => {
@@ -406,7 +544,7 @@ export function ChecklistsSection({
                     setActiveCountry(null);
                     onStartVisaBooking(targetId);
                   }}
-                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-[#0B192C] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#142B47]"
+                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[#0B192C] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#142B47]"
                 >
                   Start {activeCountry.name} Visa Inquiry
                   <ArrowRight className="h-4 w-4 text-[#E5C158]" aria-hidden="true" />

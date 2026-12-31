@@ -20,6 +20,7 @@ interface NavbarProps {
 const NAV_LINKS = [
   { href: '#services', label: 'Services' },
   { href: '#packages', label: 'Packages' },
+  { href: '#tools', label: 'Smart Tools' },
   { href: '#visas', label: 'Visas' },
   { href: '#track', label: 'Track' },
   { href: '#contact', label: 'Contact' },

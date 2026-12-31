@@ -14,6 +14,8 @@ import {
 } from './data/visaData';
 import { PACKAGE_DETAILS } from './data/packageDetails';
 import { generateTrackingId, TripPrefill } from './utils/bookingLogic';
+import { decodeProposalFromSearch, TripProposalConfig } from './utils/smartTools';
+import { normalizePackageDisplay } from './utils/packageQuote';
 import { loadChecklistState, saveChecklistState } from './utils/storage';
 import { useAuth } from './context/AuthContext';
 import {
@@ -40,12 +42,14 @@ import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ServicesSection } from './components/ServicesSection';
 import { PackagesSection } from './components/PackagesSection';
+import { SmartToolsSection } from './components/SmartToolsSection';
 import { ChecklistsSection } from './components/ChecklistsSection';
 import { JourneyScrollytelling } from './components/JourneyScrollytelling';
 import { TrackerSection } from './components/TrackerSection';
 import { OfficesAndTrustSection } from './components/OfficesAndTrustSection';
 import { InquiryModal } from './components/InquiryModal';
 import { PackageDetailModal } from './components/PackageDetailModal';
+import { QuoteProposalModal } from './components/QuoteProposalModal';
 import { AdminDrawer } from './components/AdminDrawer';
 import { AuthModal, AuthModalMode } from './components/AuthModal';
 import { MyTripsDrawer } from './components/MyTripsDrawer';
@@ -92,6 +96,8 @@ export default function App() {
   const [myTripsOpen, setMyTripsOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [activePolicy, setActivePolicy] = useState<PolicyKey | null>(null);
+  const [proposalConfig, setProposalConfig] = useState<TripProposalConfig | null>(null);
+  const [proposalOpen, setProposalOpen] = useState(false);
   const [highlightedTrackingId, setHighlightedTrackingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -126,6 +132,15 @@ export default function App() {
       }
     );
     return unsubscribe;
+  }, []);
+
+  // Auto-open shared trip quote proposal when arriving via a ?quote=... link
+  useEffect(() => {
+    const parsed = decodeProposalFromSearch(window.location.search);
+    if (parsed) {
+      setProposalConfig(parsed);
+      setProposalOpen(true);
+    }
   }, []);
 
   // Load role-scoped data when auth state settles; admins get live listeners across devices
@@ -556,6 +571,23 @@ export default function App() {
     [isAdmin, adminInquiries]
   );
 
+  const normalizedPackages = useMemo(
+    () =>
+      packages.map((pkg) => {
+        const display = normalizePackageDisplay(pkg, PACKAGE_DETAILS[pkg.id]);
+        return {
+          ...pkg,
+          title: display.title,
+          destination: display.destination,
+          duration: display.durationLabel,
+          highlights: display.highlights,
+          priceINR: display.priceINR,
+          priceNote: display.priceNote,
+        };
+      }),
+    [packages]
+  );
+
   const trackerBookings = isAdmin ? adminBookings : userBookings;
 
   const handleTrackCreatedId = useCallback((trackingId: string) => {
@@ -599,6 +631,20 @@ export default function App() {
             onViewDetails={(pkg) => {
               if (isAdmin) setDetailPackage(pkg);
             }}
+          />
+
+          <SmartToolsSection
+            packages={normalizedPackages}
+            isAuthenticated={Boolean(user)}
+            userName={user?.displayName}
+            userEmail={user?.email}
+            onRequestSignIn={(reason) => handleOpenAuth('customer', reason)}
+            onCreateInquiry={handleCreateInquiry}
+            onOpenProposal={(cfg) => {
+              setProposalConfig(cfg);
+              setProposalOpen(true);
+            }}
+            onNotify={showToast}
           />
 
           <ChecklistsSection
@@ -661,6 +707,14 @@ export default function App() {
             onEnquire={handleEnquirePackage}
           />
         )}
+
+        <QuoteProposalModal
+          open={proposalOpen}
+          initialConfig={proposalConfig}
+          packages={normalizedPackages}
+          onClose={() => setProposalOpen(false)}
+          onNotify={showToast}
+        />
 
         <AuthModal
           open={authModalOpen}
